@@ -377,9 +377,9 @@ def render_pcb_svg(
     kpis: list[tuple[str, str, str, bool]] = []
     if sim and sim.converged and geom:
         kpis = [
-            ("Efficiency", f"{sim.efficiency * 100:.1f}%", f"target >= {spec.target_efficiency * 100:.0f}%", sim.efficiency >= spec.target_efficiency),
-            ("Ripple (pp)", f"{sim.ripple_mv_pp:.1f} mV", f"max {spec.max_ripple_mv:.0f} mV", sim.ripple_mv_pp <= spec.max_ripple_mv),
-            ("Step Droop", f"{max(sim.transient_drop_mv, sim.transient_overshoot_mv):.1f} mV", f"max {spec.max_transient_mv:.0f} mV", max(sim.transient_drop_mv, sim.transient_overshoot_mv) <= spec.max_transient_mv),
+            ("損失モデルによる推定効率", f"{sim.efficiency * 100:.1f}%", f"target >= {spec.target_efficiency * 100:.0f}%", sim.efficiency >= spec.target_efficiency),
+            ("Ripple (pp)", f"{sim.ripple_mv_pp:.1f} mVpp", f"max {spec.max_ripple_mv:.0f} mV", sim.ripple_mv_pp <= spec.max_ripple_mv),
+            ("Step |ΔV| (max)", f"{max(sim.transient_drop_mv, sim.transient_overshoot_mv):.1f} mV", f"max {spec.max_transient_mv:.0f} mV", max(sim.transient_drop_mv, sim.transient_overshoot_mv) <= spec.max_transient_mv),
             ("Vsw Peak", f"{sim.v_sw_peak_v:.1f} V", f"Vds_max {spec.v_ds_max_v:.0f} V", sim.v_sw_peak_v <= spec.v_ds_max_v),
             ("Board Area", f"{geom.board_area_mm2:.0f} mm²", f"max {spec.max_area_mm2:.0f} mm²", geom.board_area_mm2 <= spec.max_area_mm2),
             ("Power Density", f"{geom.power_density_w_per_cm2:.1f} W/cm²", f"Pout {spec.p_out_w:.1f} W", geom.drc_passed),

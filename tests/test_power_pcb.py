@@ -320,3 +320,21 @@ def test_colab_can_require_requested_gpu(tmp_path: Path, monkeypatch: pytest.Mon
             allow_gpu_fallback=False,
         )
     assert commands == [["new", "-s", "trial", "--gpu", "A100"]]
+
+
+def test_retry_feedback_reports_submitted_board_size_and_required_shifts() -> None:
+    task = PowerPcbTask(backend="ode", snapshot_dir="")
+    problem = task.get_seeds()[0]
+    design = _good_design_dict()
+    design["board_w_mm"] = 110
+    feedback = task.verify(problem.prompt, json.dumps(design), problem.metadata).details["retry_feedback"]
+    assert feedback["board_dimensions"]["board_w_mm"] == {
+        "actual_mm": 110.0, "min_mm": 8.0, "max_mm": 34.0,
+    }
+
+    design["board_w_mm"] = 29
+    design["placements"]["Cin"].update(x_mm=0, y_mm=22)
+    feedback = task.verify(problem.prompt, json.dumps(design), problem.metadata).details["retry_feedback"]
+    [outside] = feedback["outside_board"]
+    assert outside["component"] == "Cin"
+    assert outside["dx_mm"] > 0 and outside["dy_mm"] < 0

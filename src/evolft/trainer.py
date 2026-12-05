@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 import gc
 import inspect
 import json
 import math
+import time
 from pathlib import Path
 from typing import Any
 
@@ -254,6 +256,7 @@ class UnslothGRPOTrainer(BaseTrainer):
         self.last_sft_examples: int = 0
         self.last_effective_lr: float = float(config.learning_rate)
         self.last_effective_kl_beta: float = float(config.kl_beta)
+        self.grpo_observer: Any = None
 
     def load_or_init(self, champion_adapter_path: str | None = None) -> None:
         import torch
@@ -517,6 +520,8 @@ class UnslothGRPOTrainer(BaseTrainer):
         golden_examples: list[Any],
         max_steps: int = 4,
         learning_rate: float | None = None,
+        deadline: float | None = None,
+        on_update: Callable[[int], None] | None = None,
     ) -> int:
         """Run lightweight verified-completion SFT micro-steps (prompt tokens masked with -100)."""
         valid = _extract_sft_pairs(golden_examples)
@@ -544,10 +549,14 @@ class UnslothGRPOTrainer(BaseTrainer):
         optimizer = torch.optim.AdamW(trainable_params, lr=lr, weight_decay=0.01)
         device = trainable_params[0].device
         used = 0
+        previous_step_seconds = 0.0
 
         try:
             for prompt_text, comp_text in valid:
-                if used >= max_steps:
+                step_started = time.monotonic()
+                if used >= max_steps or (
+                    deadline is not None and step_started + previous_step_seconds >= deadline
+                ):
                     break
                 prompt_msgs = [
                     {"role": "system", "content": task.system_prompt},
@@ -600,7 +609,12 @@ class UnslothGRPOTrainer(BaseTrainer):
                     loss.backward()
                     torch.nn.utils.clip_grad_norm_(trainable_params, 0.5)
                     optimizer.step()
+                    if deadline is not None and device.type == "cuda":
+                        torch.cuda.synchronize()
                     used += 1
+                    if on_update is not None:
+                        on_update(used)
+                previous_step_seconds = time.monotonic() - step_started
         finally:
             optimizer.zero_grad(set_to_none=True)
             del optimizer
@@ -814,6 +828,9 @@ class UnslothGRPOTrainer(BaseTrainer):
             "seed": self.config.seed,
             **gen_bs_kwargs,
         }
+        if self.grpo_observer is not None:
+            # With two updates, warmup can consume the entire first step.
+            raw_cfg.update(warmup_ratio=0.0, warmup_steps=0, lr_scheduler_type="constant")
         training_args = GRPOConfig(**_filter_kwargs_for_callable(GRPOConfig.__init__, raw_cfg))
 
         trainer_params = set(inspect.signature(GRPOTrainer.__init__).parameters.keys())
@@ -829,6 +846,8 @@ class UnslothGRPOTrainer(BaseTrainer):
             },
         )
         trainer = GRPOTrainer(**trainer_kwargs)
+        if self.grpo_observer is not None:
+            self.grpo_observer.observe_grpo(trainer)
         trainer.train()
 
         self.save_adapter(output_adapter_dir)

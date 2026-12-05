@@ -8,6 +8,12 @@ from typing import Any
 
 from power_pcb.schema import CAP_CATALOG, PcbDesign, PowerSpec
 
+EDGE_MARGIN_MM = 0.5
+DRC_SEVERITY_FIELDS = (
+    "violation_count", "overlap_area_mm2", "clearance_shortfall_mm", "out_of_bounds_mm",
+    "board_oversize_mm", "trace_width_shortfall_mm",
+)
+
 
 @dataclass
 class ComponentBox:
@@ -71,6 +77,7 @@ class DrcViolation:
     components: list[str]
     x_mm: float
     y_mm: float
+    measurements: dict[str, float] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -96,10 +103,21 @@ class GeometryResult:
     min_trace_width_req_mm: float
     stage1_score: float  # [0.0, 1.0] smooth DRC quality score
 
+    def drc_severity(self) -> dict[str, float]:
+        """Total linear shortfalls and pairwise footprint overlap for development diagnostics."""
+        return {
+            "violation_count": len(self.violations),
+            **{
+                metric: round(sum(v.measurements.get(metric, 0.0) for v in self.violations), 6)
+                for metric in DRC_SEVERITY_FIELDS[1:]
+            },
+        }
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "drc_passed": self.drc_passed,
             "violations": [v.to_dict() for v in self.violations],
+            "drc_severity": self.drc_severity(),
             "boxes": {k: v.to_dict() for k, v in self.boxes.items()},
             "traces": [t.to_dict() for t in self.traces],
             "board_area_mm2": self.board_area_mm2,
@@ -227,10 +245,12 @@ def analyze_pcb_geometry(spec: PowerSpec, design: PcbDesign) -> GeometryResult:
         )
 
     violations: list[DrcViolation] = []
-    edge_margin = 0.5
+    edge_margin = EDGE_MARGIN_MM
 
     # 1. Board max dimension check
     if design.board_w_mm > spec.board_max_w_mm + 1e-6 or design.board_h_mm > spec.board_max_h_mm + 1e-6:
+        excess_width = max(0.0, design.board_w_mm - spec.board_max_w_mm)
+        excess_height = max(0.0, design.board_h_mm - spec.board_max_h_mm)
         violations.append(
             DrcViolation(
                 code="drc_board_oversize",
@@ -241,6 +261,7 @@ def analyze_pcb_geometry(spec: PowerSpec, design: PcbDesign) -> GeometryResult:
                 components=[],
                 x_mm=design.board_w_mm / 2.0,
                 y_mm=design.board_h_mm / 2.0,
+                measurements={"board_oversize_mm": math.hypot(excess_width, excess_height)},
             )
         )
 
@@ -252,6 +273,10 @@ def analyze_pcb_geometry(spec: PowerSpec, design: PcbDesign) -> GeometryResult:
             or box.x1 > design.board_w_mm - edge_margin + 1e-6
             or box.y1 > design.board_h_mm - edge_margin + 1e-6
         ):
+            left = max(0.0, edge_margin - box.x0)
+            right = max(0.0, box.x1 - (design.board_w_mm - edge_margin))
+            bottom = max(0.0, edge_margin - box.y0)
+            top = max(0.0, box.y1 - (design.board_h_mm - edge_margin))
             violations.append(
                 DrcViolation(
                     code="drc_out_of_bounds",
@@ -259,6 +284,11 @@ def analyze_pcb_geometry(spec: PowerSpec, design: PcbDesign) -> GeometryResult:
                     components=[name],
                     x_mm=box.cx_mm,
                     y_mm=box.cy_mm,
+                    measurements={
+                        "out_of_bounds_mm": math.hypot(left + right, bottom + top),
+                        "left_protrusion_mm": left, "right_protrusion_mm": right,
+                        "bottom_protrusion_mm": bottom, "top_protrusion_mm": top,
+                    },
                 )
             )
 
@@ -274,6 +304,9 @@ def analyze_pcb_geometry(spec: PowerSpec, design: PcbDesign) -> GeometryResult:
             dy = max(0.0, max(b1.y0 - b2.y1, b2.y0 - b1.y1))
             gap = math.hypot(dx, dy)
             if dx == 0.0 and dy == 0.0:
+                overlap_width = min(b1.x1, b2.x1) - max(b1.x0, b2.x0)
+                overlap_height = min(b1.y1, b2.y1) - max(b1.y0, b2.y0)
+                separation = min(b1.x1 - b2.x0, b2.x1 - b1.x0, b1.y1 - b2.y0, b2.y1 - b1.y0)
                 violations.append(
                     DrcViolation(
                         code="drc_component_overlap",
@@ -281,6 +314,10 @@ def analyze_pcb_geometry(spec: PowerSpec, design: PcbDesign) -> GeometryResult:
                         components=[b1.name, b2.name],
                         x_mm=(b1.cx_mm + b2.cx_mm) / 2.0,
                         y_mm=(b1.cy_mm + b2.cy_mm) / 2.0,
+                        measurements={
+                            "overlap_area_mm2": overlap_width * overlap_height,
+                            "clearance_shortfall_mm": separation + spec.min_clearance_mm,
+                        },
                     )
                 )
             elif gap < spec.min_clearance_mm - 1e-6:
@@ -293,6 +330,7 @@ def analyze_pcb_geometry(spec: PowerSpec, design: PcbDesign) -> GeometryResult:
                         components=[b1.name, b2.name],
                         x_mm=(b1.cx_mm + b2.cx_mm) / 2.0,
                         y_mm=(b1.cy_mm + b2.cy_mm) / 2.0,
+                        measurements={"clearance_shortfall_mm": spec.min_clearance_mm - gap},
                     )
                 )
 
@@ -309,6 +347,7 @@ def analyze_pcb_geometry(spec: PowerSpec, design: PcbDesign) -> GeometryResult:
                 components=["L1", "Cout"],
                 x_mm=(boxes["L1"].cx_mm + boxes["Cout"].cx_mm) / 2.0,
                 y_mm=(boxes["L1"].cy_mm + boxes["Cout"].cy_mm) / 2.0,
+                measurements={"trace_width_shortfall_mm": min_width_req * 0.85 - design.trace_width_mm},
             )
         )
 

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import csv
 from dataclasses import asdict, dataclass, field
+import json
 import math
 from pathlib import Path
 import shutil
@@ -264,7 +266,8 @@ def build_ngspice_netlist(
 
 
 def _simulate_with_ngspice(
-    spec: PowerSpec, design: PcbDesign, geom: GeometryResult, timeout_s: float = 8.0
+    spec: PowerSpec, design: PcbDesign, geom: GeometryResult, timeout_s: float = 8.0,
+    *, artifacts_dir: Path | None = None,
 ) -> SimMetrics:
     with tempfile.TemporaryDirectory(prefix="power_pcb_") as tmpdir:
         tmp = Path(tmpdir)
@@ -272,6 +275,10 @@ def _simulate_with_ngspice(
         dat_path = tmp / "wave.dat"
         netlist, meta = build_ngspice_netlist(spec, design, geom, dat_path)
         cir_path.write_text(netlist, encoding="utf-8")
+        if artifacts_dir is not None:
+            artifacts_dir.mkdir(parents=True, exist_ok=True)
+            portable_netlist = netlist.replace(dat_path.as_posix(), dat_path.name)
+            (artifacts_dir / "circuit.cir").write_text(portable_netlist, encoding="utf-8")
 
         try:
             proc = subprocess.run(
@@ -312,6 +319,18 @@ def _simulate_with_ngspice(
         if len(t_arr) < 20:
             return _failed_sim("ngspice", "spice_non_convergence")
 
+        if artifacts_dir is not None:
+            with (artifacts_dir / "waveform.csv").open("w", encoding="utf-8", newline="") as stream:
+                writer = csv.writer(stream)
+                writer.writerow(("time_s", "vout_v", "switch_node_v", "load_current_a"))
+                writer.writerows(zip(t_arr, vout_arr, vsw_arr, iload_arr, strict=True))
+            windows = {
+                "steady_start_s": t_arr[0],
+                "step_s": meta["t_step"],
+                "transient_end_s": t_arr[-1],
+                "load_step_rise_s": _LOAD_STEP_RISE_S,
+            }
+            (artifacts_dir / "windows.json").write_text(json.dumps(windows, indent=2) + "\n")
         return _extract_metrics_from_waveforms(
             spec, design, geom, meta, t_arr, vout_arr, vsw_arr, iload_arr, backend="ngspice"
         )
@@ -514,16 +533,17 @@ def simulate_power_circuit(
     geom: GeometryResult,
     backend: SimBackend = "auto",
     timeout_s: float = 8.0,
+    *, artifacts_dir: Path | None = None,
 ) -> SimMetrics:
     """Run Stage-2 power-stage simulation with ngspice (or ODE fallback)."""
     has_ngspice = shutil.which("ngspice") is not None
     if backend == "ngspice":
         if not has_ngspice:
             return _failed_sim("ngspice", "ngspice_not_installed")
-        return _simulate_with_ngspice(spec, design, geom, timeout_s=timeout_s)
+        return _simulate_with_ngspice(spec, design, geom, timeout_s=timeout_s, artifacts_dir=artifacts_dir)
     if backend == "ode":
         return _simulate_with_ode(spec, design, geom)
     # auto
     if has_ngspice:
-        return _simulate_with_ngspice(spec, design, geom, timeout_s=timeout_s)
+        return _simulate_with_ngspice(spec, design, geom, timeout_s=timeout_s, artifacts_dir=artifacts_dir)
     return _simulate_with_ode(spec, design, geom)
