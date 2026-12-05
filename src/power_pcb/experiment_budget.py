@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from decimal import Decimal, InvalidOperation
 import json
+import time
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from threading import Lock
-import time
 from typing import Any
 
 from evolft.advisor import OpenAICompatAdvisor, _FrontierRequestError

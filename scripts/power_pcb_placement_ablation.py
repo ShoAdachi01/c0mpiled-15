@@ -3,17 +3,20 @@
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ProcessPoolExecutor
 import fcntl
-from hashlib import sha256
 import json
 import math
+import re
+import time
+from concurrent.futures import ProcessPoolExecutor
+from hashlib import sha256
 from pathlib import Path
 from random import Random
-import re
 from tempfile import TemporaryDirectory
-import time
 from uuid import uuid4
+
+from power_pcb_find_designs import _layout, _penalty, _search
+from power_pcb_one_shot_results import development_specs_from_manifest, frozen_manifest
 
 from evolft.types import Problem
 from power_pcb.demo_evidence import measure_answer, summarize
@@ -21,9 +24,6 @@ from power_pcb.experiment_trace import write_json
 from power_pcb.one_shot_protocol import STRICT_PROTOCOL_VERSION, format_one_shot_prompt
 from power_pcb.schema import OPTIONAL_COMPONENTS, REQUIRED_COMPONENTS, PowerSpec, load_design_object, parse_design_json
 from power_pcb.scoring import evaluate_design
-
-from power_pcb_find_designs import _layout, _penalty, _search
-from power_pcb_one_shot_results import development_specs_from_manifest, frozen_manifest
 
 
 def place_model_circuit(

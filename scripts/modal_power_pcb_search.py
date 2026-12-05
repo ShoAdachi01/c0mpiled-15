@@ -27,6 +27,7 @@ def search(
     import time
 
     from power_pcb_cpu_search import solve
+
     from power_pcb.schema import PowerSpec, _extract_json_blob
 
     spec = PowerSpec.from_dict(spec_data)
@@ -51,11 +52,12 @@ def search(
 
 @app.local_entrypoint()
 def main(run_id: str, candidate_dir: str, cutoff: float, phase: str = "initial-modal") -> None:
-    import time
     import sys
+    import time
     sys.path.insert(0, str(ROOT / "src"))
-    from power_pcb.benchmarks import get_seed_specs
     from power_pcb_find_designs import extra_training_specs
+
+    from power_pcb.benchmarks import get_seed_specs
 
     if cutoff <= time.time():
         raise TimeoutError("CPU search launch window expired")

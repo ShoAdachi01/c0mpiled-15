@@ -3,24 +3,25 @@
 from __future__ import annotations
 
 import argparse
+import fcntl
+import json
+import re
+import resource
+import subprocess
+import sys
+import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from decimal import Decimal
-import fcntl
 from hashlib import sha256
-import json
 from pathlib import Path
-import re
-import resource
 from shutil import copy2
-import subprocess
-import sys
-import time
 from uuid import uuid4
 
 import power_pcb_one_shot_results as results
+
 from power_pcb.experiment_trace import write_json
 
 REPO = Path(__file__).resolve().parents[1]

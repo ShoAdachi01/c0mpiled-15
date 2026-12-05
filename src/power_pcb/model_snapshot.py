@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-
 GEMMA_REVISION = "6f10b2aa522ba471321d8246fd71a3dfa8c5b9a2"
 
 

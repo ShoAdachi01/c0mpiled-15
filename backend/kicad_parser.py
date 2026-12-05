@@ -10,7 +10,6 @@ def _extract_blocks(text: str, prefix: str) -> list[str]:
     blocks: list[str] = []
     idx = 0
     n = len(text)
-    plen = len(prefix)
     while idx < n:
         pos = text.find(prefix, idx)
         if pos == -1:

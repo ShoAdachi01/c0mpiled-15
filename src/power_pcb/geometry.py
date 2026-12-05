@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
 import math
+from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from power_pcb.schema import CAP_CATALOG, PcbDesign, PowerSpec

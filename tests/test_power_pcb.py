@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import subprocess
 import sys
 import tarfile
+from pathlib import Path
 
 import pytest
 
@@ -15,7 +15,6 @@ from evolft.registry import load_task_spec
 from evolft.storage import RunStorage
 from evolft.trainer import MockTrainer
 from evolft.types import RunConfig, TaskSpec
-
 from power_pcb.benchmarks import (
     format_spec_prompt,
     get_audit_specs,
@@ -25,8 +24,7 @@ from power_pcb.benchmarks import (
 )
 from power_pcb.compare import MethodPoint, MethodSeries, write_comparison_report
 from power_pcb.geometry import analyze_pcb_geometry
-from power_pcb.renderer import SnapshotLogger, export_kicad_pcb, render_pcb_svg
-from power_pcb.schema import PcbDesign, Placement, parse_design_json
+from power_pcb.schema import parse_design_json
 from power_pcb.scoring import evaluate_design
 from power_pcb.simulator import build_ngspice_netlist, simulate_power_circuit
 from power_pcb.task import PowerPcbTask
@@ -207,7 +205,6 @@ def test_mutated_prompt_constraints_reach_geometry(board_limit: str) -> None:
 
 
 def test_pcb_svg_kicad_export_and_snapshot_gallery(tmp_path: Path) -> None:
-    spec = get_seed_specs()[0]
     completion = json.dumps(_good_design_dict())
     task = PowerPcbTask(snapshot_dir=tmp_path / "snaps", snapshot_every_n=1, backend="ode")
     prob = task.get_seeds()[0]

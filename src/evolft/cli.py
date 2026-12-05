@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import argparse
-from pathlib import Path
 import sys
+from pathlib import Path
 
 from evolft.colab_runner import run_on_colab
 from evolft.dashboard import render_dashboard_html, serve_dashboard

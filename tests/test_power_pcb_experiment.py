@@ -1,6 +1,6 @@
-from decimal import Decimal
 import json
 import shutil
+from decimal import Decimal
 from types import SimpleNamespace
 
 import pytest
@@ -145,6 +145,7 @@ def test_verification_quota_stops_all_training_callers(tmp_path):
 
 def test_evaluation_saves_first_completion_before_later_generation_fails(monkeypatch, tmp_path):
     import subprocess
+
     from evolft.types import Problem, RunConfig
     from power_pcb import experiment
     from power_pcb.experiment_trace import TrainingTrace

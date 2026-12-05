@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from dataclasses import asdict
-from io import BytesIO
 import json
 import random
+from dataclasses import asdict
+from io import BytesIO
 from urllib.error import HTTPError, URLError
 
 import pytest

@@ -3,16 +3,16 @@
 from __future__ import annotations
 
 import argparse
+import json
+import os
+import random
+import subprocess
+import time
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 from hashlib import sha256
-import json
-import os
 from pathlib import Path
-import random
-import subprocess
 from threading import Lock
-import time
 
 from evolft.buffer import TrainingBuffer
 from evolft.engine import ContinuousFTLoop
@@ -25,7 +25,6 @@ from power_pcb.experiment_examples import teacher_probes, verified_examples
 from power_pcb.experiment_trace import TrainingTrace, write_json
 from power_pcb.model_snapshot import model_snapshot
 from power_pcb.task import PowerPcbTask
-
 
 MODEL = "unsloth/gemma-4-E4B-it-unsloth-bnb-4bit"
 

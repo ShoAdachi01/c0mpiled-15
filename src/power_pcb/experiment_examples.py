@@ -1,12 +1,12 @@
 """Two verified practice problems and four disjoint teacher comparison problems."""
 
+import json
+import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
-import json
 from pathlib import Path
 from threading import Lock
-import time
 
 from evolft.types import Problem
 from power_pcb.benchmarks import format_spec_prompt, get_seed_specs

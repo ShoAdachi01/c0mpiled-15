@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from contextlib import contextmanager, nullcontext
-from hashlib import sha256
 import json
 import os
-from pathlib import Path
 import re
 import time
+from contextlib import contextmanager, nullcontext
+from hashlib import sha256
+from pathlib import Path
 from uuid import uuid4
 
 import modal
@@ -477,6 +477,7 @@ def _existing_teacher_usage(ledger: Path) -> tuple[int, str, str]:
 def frontier(run_id: str, system: str, specs: list[dict], deadline: float, job: dict) -> dict:
     from concurrent.futures import ThreadPoolExecutor, as_completed
     from decimal import Decimal
+
     from power_pcb.experiment_budget import BudgetedTeacher
     from power_pcb.one_shot_protocol import FRONTIER_MODEL
 
@@ -561,8 +562,8 @@ def make_call(
     run_id: str, mode: str, protocol: str, deadline: float, adapter: str = "", digest: str = "",
     dataset: str = "", selection: str = "", shard: int = -1, attempt_id: str = "",
 ) -> tuple[modal.Function, tuple]:
-    from datetime import datetime
     import sys
+    from datetime import datetime
 
     sys.path.insert(0, str(ROOT / "src"))
     from power_pcb.benchmarks import get_audit_specs, get_holdout_specs

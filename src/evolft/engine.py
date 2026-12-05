@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
+import random
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
-import random
 from tempfile import TemporaryDirectory
 from threading import Lock
-import time
 from typing import Any
 
 from evolft.advisor import Advisor, build_advisor, replay_seeds

@@ -1,8 +1,8 @@
 import json
+import shutil
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
-import shutil
 from types import SimpleNamespace
 
 import pytest
@@ -50,6 +50,7 @@ def test_placement_ablation_keeps_model_circuit_and_board(monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
     from power_pcb_find_designs import _initial
     from power_pcb_placement_ablation import place_model_circuit
+
     from power_pcb.schema import parse_design_json
     from power_pcb.scoring import evaluate_design
 

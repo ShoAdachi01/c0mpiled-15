@@ -7,7 +7,6 @@ from pathlib import Path
 from typing import Any
 
 from evolft.types import Problem, VerifyResult
-
 from power_pcb.benchmarks import (
     SYSTEM_PROMPT,
     format_spec_prompt,

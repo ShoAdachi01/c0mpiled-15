@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import csv
-from dataclasses import asdict, dataclass, field
 import json
 import math
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
 from typing import Any, Literal
 
 from power_pcb.geometry import GeometryResult
@@ -353,7 +353,6 @@ def _simulate_with_ode(
     l_h = design.inductor_uh * 1e-6
     c_out_f = design.c_out_uf * 1e-6
     r_esr = p["c_out_esr_ohm"]
-    r_eq = (p["rds_ohm"] + p["r_dcr_ohm"]) / n_phases + p["r_trace_ohm"]
 
     n_settle = 25
     n_steady = 8

@@ -6,12 +6,11 @@ from typing import Any
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from power_pcb.task import PowerPcbTask
-from backend.kicad_parser import parse_kicad_pcb, render_kicad_svg
 from backend.gerber_parser import build_ti_pmp23340_svg
+from backend.kicad_parser import parse_kicad_pcb
+from power_pcb.task import PowerPcbTask
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 SNAPSHOT_DIR = ROOT_DIR / "runs" / "pcb_demo"

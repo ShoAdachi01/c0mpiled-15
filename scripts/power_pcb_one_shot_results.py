@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import json
+import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from hashlib import sha256
-import json
 from pathlib import Path
-import subprocess
 
 from evolft.types import Problem
 from power_pcb.benchmarks import format_spec_prompt, get_audit_specs, get_holdout_specs
