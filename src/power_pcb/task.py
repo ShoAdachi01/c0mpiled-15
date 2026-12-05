@@ -16,8 +16,9 @@ from power_pcb.benchmarks import (
     get_seed_specs,
     resolve_spec,
 )
+from power_pcb.geometry import EDGE_MARGIN_MM
 from power_pcb.renderer import SnapshotLogger
-from power_pcb.schema import PowerSpec
+from power_pcb.schema import PowerSpec, board_dimension_feedback
 from power_pcb.scoring import evaluate_design
 from power_pcb.simulator import SimBackend
 
@@ -103,6 +104,20 @@ class PowerPcbTask:
         )
 
         details = out.to_details_dict()
+        if not out.passed:
+            feedback = {"board_dimensions": board_dimension_feedback(spec, completion)}
+            if out.geometry is not None and out.design is not None:
+                feedback["outside_board"] = [
+                    {
+                        "component": name,
+                        "dx_mm": self._required_shift(box.x0, box.x1, out.design.board_w_mm),
+                        "dy_mm": self._required_shift(box.y0, box.y1, out.design.board_h_mm),
+                    }
+                    for violation in out.geometry.violations if violation.code == "drc_out_of_bounds"
+                    for name in violation.components
+                    for box in (out.geometry.boxes[name],)
+                ]
+            details["retry_feedback"] = feedback
         if self.snapshot_logger is not None:
             tag = str((metadata or {}).get("snapshot_tag", ""))
             saved = self.snapshot_logger.maybe_log(spec, out, tag=tag)
@@ -116,3 +131,11 @@ class PowerPcbTask:
             details=details,
             stage_reached=out.stage_reached,
         )
+
+    @staticmethod
+    def _required_shift(low: float, high: float, board_size: float) -> float | None:
+        minimum = EDGE_MARGIN_MM - low
+        maximum = board_size - EDGE_MARGIN_MM - high
+        if minimum > maximum:
+            return None
+        return round(max(minimum, min(0.0, maximum)), 6)

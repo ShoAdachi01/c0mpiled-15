@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import math
+from pathlib import Path
 from typing import Any
 
 from power_pcb.geometry import GeometryResult, analyze_pcb_geometry
@@ -35,6 +36,7 @@ class EvaluationOutput:
             out["geometry"] = {
                 "drc_passed": self.geometry.drc_passed,
                 "num_violations": len(self.geometry.violations),
+                "drc_severity": self.geometry.drc_severity(),
                 "board_area_mm2": self.geometry.board_area_mm2,
                 "power_density_w_per_cm2": self.geometry.power_density_w_per_cm2,
                 "hot_loop_area_mm2": self.geometry.hot_loop_area_mm2,
@@ -212,10 +214,12 @@ def evaluate_design(
     backend: SimBackend = "auto",
     skip_sim_on_drc_fail: bool = True,
     timeout_s: float = 8.0,
+    artifacts_dir: Path | None = None,
+    strict: bool = False,
 ) -> EvaluationOutput:
     """Full Verification Cascade: Parse -> Stage 1 PCB DRC/Parasitics -> Stage 2 SPICE Sim."""
     if isinstance(completion_or_design, str):
-        design, err = parse_design_json(completion_or_design)
+        design, err = parse_design_json(completion_or_design, strict=strict)
         if design is None:
             return EvaluationOutput(
                 passed=False,
@@ -224,6 +228,8 @@ def evaluate_design(
                 stage_reached="parse",
                 bottleneck=err,
             )
+    elif strict:
+        raise TypeError("Strict evaluation requires the original serialized completion")
     else:
         design = completion_or_design
 
@@ -231,5 +237,5 @@ def evaluate_design(
     if not geom.drc_passed and skip_sim_on_drc_fail:
         return score_evaluated_design(spec, design, geom, sim=None)
 
-    sim = simulate_power_circuit(spec, design, geom, backend=backend, timeout_s=timeout_s)
+    sim = simulate_power_circuit(spec, design, geom, backend=backend, timeout_s=timeout_s, artifacts_dir=artifacts_dir)
     return score_evaluated_design(spec, design, geom, sim=sim)

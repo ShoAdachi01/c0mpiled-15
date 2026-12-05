@@ -10,6 +10,8 @@ from typing import Any, Literal
 
 TopologyType = Literal["sync_buck", "interleaved_2phase_buck", "two_stage_buck"]
 CapType = Literal["mlcc", "polymer", "electrolytic"]
+BOARD_MIN_MM = 8.0
+BOARD_MAX_MM = 100.0
 
 
 @dataclass(frozen=True)
@@ -177,27 +179,111 @@ def _extract_json_blob(text: str) -> str | None:
 def _as_finite_float(val: Any, name: str) -> float:
     try:
         out = float(val)
-    except (TypeError, ValueError) as exc:
+    except (TypeError, ValueError, OverflowError) as exc:
         raise ValueError(f"Field '{name}' must be numeric") from exc
     if not math.isfinite(out):
         raise ValueError(f"Field '{name}' must be finite")
     return out
 
 
-def parse_design_json(completion: str) -> tuple[PcbDesign | None, str]:
+def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("Duplicate JSON object key")
+    return obj
+
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Invalid JSON constant: {value}")
+
+
+def load_design_object(completion: str, *, strict: bool = False) -> dict[str, Any] | None:
+    """Read a legacy extracted object or an entire one-shot JSON completion."""
+    try:
+        if strict:
+            text = completion.strip()
+            fenced = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text, re.DOTALL | re.IGNORECASE)
+            blob = fenced[1] if fenced else text
+            raw = json.loads(blob, object_pairs_hook=_unique_json_object, parse_constant=_reject_json_constant)
+        else:
+            blob = _extract_json_blob(completion)
+            raw = json.loads(blob) if blob is not None else None
+    except (ValueError, RecursionError):
+        return None
+    return raw if isinstance(raw, dict) else None
+
+
+def board_dimension_feedback(spec: PowerSpec, completion: str, *, strict: bool = False) -> dict[str, Any]:
+    """Report submitted dimensions even if physical bounds prevented full parsing."""
+    raw = load_design_object(completion, strict=strict) or {}
+    fields = {}
+    for name, maximum in (("board_w_mm", spec.board_max_w_mm), ("board_h_mm", spec.board_max_h_mm)):
+        try:
+            actual = _as_finite_float(raw.get(name), name)
+        except ValueError:
+            actual = None
+        fields[name] = {
+            "actual_mm": actual, "min_mm": BOARD_MIN_MM, "max_mm": min(BOARD_MAX_MM, maximum),
+        }
+    return fields
+
+
+_PLACEMENT_FIELDS = {"x_mm", "y_mm", "rot_deg", "side"}
+_DESIGN_FIELDS = set(PcbDesign.__dataclass_fields__)
+_STRICT_NUMERIC_FIELDS = _DESIGN_FIELDS - {"topology", "c_out_type", "placements", "snubber_enabled", "rationale"}
+
+
+def _strict_design_error(raw: dict[str, Any]) -> str:
+    missing = sorted((_DESIGN_FIELDS - {"rationale"}) - raw.keys())
+    if missing:
+        return f"missing_field:{missing[0]}"
+    unexpected = sorted(raw.keys() - _DESIGN_FIELDS)
+    if unexpected:
+        return f"unexpected_field:{unexpected[0]}"
+    if raw["topology"] not in ("sync_buck", "interleaved_2phase_buck", "two_stage_buck"):
+        return "invalid_topology"
+    if raw["c_out_type"] not in tuple(CAP_CATALOG):
+        return "invalid_cap_type"
+    if type(raw["snubber_enabled"]) is not bool:
+        return "invalid_boolean:snubber_enabled"
+    if "rationale" in raw and not isinstance(raw["rationale"], str):
+        return "invalid_string:rationale"
+    for field in sorted(_STRICT_NUMERIC_FIELDS):
+        if type(raw[field]) not in (int, float):
+            return f"invalid_number:{field}"
+
+    placements = raw["placements"]
+    if not isinstance(placements, dict):
+        return "missing_placements"
+    required = REQUIRED_COMPONENTS + (OPTIONAL_COMPONENTS if raw["snubber_enabled"] else ())
+    for name in required:
+        if name not in placements:
+            return f"missing_component:{name}"
+    for name, placement in placements.items():
+        if name not in REQUIRED_COMPONENTS + OPTIONAL_COMPONENTS:
+            return f"unexpected_component:{name}"
+        if not isinstance(placement, dict) or placement.keys() != _PLACEMENT_FIELDS:
+            return f"invalid_placement_fields:{name}"
+        if type(placement["rot_deg"]) not in (int, float) or placement["rot_deg"] not in (0, 90, 180, 270):
+            return f"invalid_rotation:{name}"
+        if placement["side"] not in ("top", "bottom"):
+            return f"invalid_side:{name}"
+        for field in ("x_mm", "y_mm"):
+            if type(placement[field]) not in (int, float):
+                return f"invalid_number:placements.{name}.{field}"
+    return ""
+
+
+def parse_design_json(completion: str, *, strict: bool = False) -> tuple[PcbDesign | None, str]:
     """Parse and validate an LLM completion into a PcbDesign.
 
     Returns `(design, error_code)`. `error_code == ""` indicates success.
     """
-    blob = _extract_json_blob(completion)
-    if blob is None:
+    raw = load_design_object(completion, strict=strict)
+    if raw is None:
         return None, "json_parse_error"
-    try:
-        raw = json.loads(blob)
-    except json.JSONDecodeError:
-        return None, "json_parse_error"
-    if not isinstance(raw, dict):
-        return None, "json_schema_error"
+    if strict and (error := _strict_design_error(raw)):
+        return None, error
 
     try:
         topology = str(raw.get("topology", "sync_buck")).strip().lower()
@@ -220,12 +306,13 @@ def parse_design_json(completion: str) -> tuple[PcbDesign | None, str]:
         snubber_c_nf = _as_finite_float(raw.get("snubber_c_nf", 2.2), "snubber_c_nf")
         duty_trim = _as_finite_float(raw.get("duty_trim", 0.0), "duty_trim")
         mosfet_rds_mohm = _as_finite_float(raw.get("mosfet_rds_mohm", 8.0), "mosfet_rds_mohm")
-        rationale = str(raw.get("rationale", ""))[:400]
+        rationale = raw.get("rationale", "") if strict else str(raw.get("rationale", ""))[:400]
 
         # Physical sanity bounds (prevents non-physical hacks / NaN explosions)
         if not (50.0 <= f_sw_khz <= 3000.0):
             return None, "param_out_of_range:f_sw_khz"
-        if not (8.0 <= board_w_mm <= 100.0 and 8.0 <= board_h_mm <= 100.0):
+        if not (BOARD_MIN_MM <= board_w_mm <= BOARD_MAX_MM
+                and BOARD_MIN_MM <= board_h_mm <= BOARD_MAX_MM):
             return None, "param_out_of_range:board_size"
         if not (0.22 <= inductor_uh <= 220.0):
             return None, "param_out_of_range:inductor_uh"
@@ -245,10 +332,12 @@ def parse_design_json(completion: str) -> tuple[PcbDesign | None, str]:
             return None, "missing_placements"
 
         placements: dict[str, Placement] = {}
-        for comp in REQUIRED_COMPONENTS:
-            if comp not in raw_placements or not isinstance(raw_placements[comp], dict):
-                return None, f"missing_component:{comp}"
-            p = raw_placements[comp]
+        for comp in REQUIRED_COMPONENTS + OPTIONAL_COMPONENTS:
+            p = raw_placements.get(comp)
+            if not isinstance(p, dict):
+                if comp in REQUIRED_COMPONENTS:
+                    return None, f"missing_component:{comp}"
+                continue
             rot = int(p.get("rot_deg", 0)) % 360
             if rot not in (0, 90, 180, 270):
                 rot = (round(rot / 90) * 90) % 360
@@ -262,22 +351,7 @@ def parse_design_json(completion: str) -> tuple[PcbDesign | None, str]:
                 side=side,  # type: ignore[arg-type]
             )
 
-        for comp in OPTIONAL_COMPONENTS:
-            if comp in raw_placements and isinstance(raw_placements[comp], dict):
-                p = raw_placements[comp]
-                rot = int(p.get("rot_deg", 0)) % 360
-                if rot not in (0, 90, 180, 270):
-                    rot = (round(rot / 90) * 90) % 360
-                side = str(p.get("side", "top")).strip().lower()
-                if side not in ("top", "bottom"):
-                    side = "top"
-                placements[comp] = Placement(
-                    x_mm=_as_finite_float(p["x_mm"], f"placements.{comp}.x_mm"),
-                    y_mm=_as_finite_float(p["y_mm"], f"placements.{comp}.y_mm"),
-                    rot_deg=rot,
-                    side=side,  # type: ignore[arg-type]
-                )
-        if snubber_enabled:
+        if snubber_enabled and not strict:
             # Default snubber placement near Q_ls if omitted
             qls = placements["Q_ls"]
             if "Rsnub" not in placements:
