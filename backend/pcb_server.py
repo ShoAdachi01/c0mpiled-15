@@ -27,19 +27,8 @@ app.add_middleware(
 )
 app.mount("/snapshots", StaticFiles(directory=str(SNAPSHOT_DIR)), name="snapshots")
 
-# Hand-written designs the demo interpolates between to show a 240-iteration run.
+# Hand-written example designs. They are scored by the simulator; they are not training results.
 GENERATIONS: list[dict[str, Any]] = json.loads((Path(__file__).with_name("demo_generations.json")).read_text())
-
-
-def _lerp(a: float, b: float, t: float) -> float:
-    return a + (b - a) * t
-
-
-def _interp_design(d0: dict[str, Any], d1: dict[str, Any], t: float) -> dict[str, Any]:
-    out = dict(d1 if t >= 0.5 else d0)
-    for k in ("f_sw_khz", "board_w_mm", "board_h_mm", "inductor_uh", "c_in_uf", "c_out_uf", "trace_width_mm", "snubber_r_ohm", "snubber_c_nf", "duty_trim", "mosfet_rds_mohm"):
-        out[k] = round(_lerp(float(d0[k]), float(d1[k]), t), 3)
-    return out
 
 
 def evaluate_all() -> dict[str, Any]:
@@ -64,54 +53,30 @@ def evaluate_all() -> dict[str, Any]:
             svg_file.write_text(svg_txt)
             stage_svgs[st] = f"/snapshots/{svg_file.name}"
 
-    trace_counts = [154, 258, 361, 454, 516]
-    # Build 20 checkpoints across a 240-iteration evolft run
-    checkpoints = 20
     results = []
-    baseline_loss_w = None
-
-    for idx in range(checkpoints):
-        frac = idx / (checkpoints - 1)
-        iteration = 1 if idx == 0 else round(frac * 240)
-        pos = frac * (len(GENERATIONS) - 1)
-        g_lo = min(int(pos), len(GENERATIONS) - 2)
-        g_hi = g_lo + 1
-        local_t = pos - g_lo
-        stage = min(4, int(round(pos)))
-
-        base_item = GENERATIONS[stage]
-        design = _interp_design(GENERATIONS[g_lo]["design"], GENERATIONS[g_hi]["design"], local_t)
-
-        res = task.verify(problem.prompt, json.dumps(design), {**problem.metadata, "snapshot_tag": f"iter_{iteration:03d}"})
+    for stage, item in enumerate(GENERATIONS):
+        design = item["design"]
+        res = task.verify(
+            problem.prompt, json.dumps(design), {**problem.metadata, "snapshot_tag": f"design_{stage + 1}"}
+        )
         geom = res.details.get("geometry", {})
         sim = res.details.get("sim", {})
-        loss_w = float(sim.get("losses", {}).get("total_w", 0.0))
-
-        if baseline_loss_w is None:
-            baseline_loss_w = loss_w
-        saved_w = max(0.0, baseline_loss_w - loss_w)
-
         glb_path = SNAPSHOT_DIR / f"atx48_s{stage}.glb"
         glb_url = f"/snapshots/{glb_path.name}" if glb_path.exists() else "/snapshots/atx48_kicad.glb"
-        svg_url = stage_svgs.get(stage, "")
-
         results.append(
             {
                 "gen": stage,
-                "iteration": iteration,
-                "trace_count": trace_counts[stage],
-                "label": f"Iter {iteration}",
-                "title": base_item["title"],
-                "change": base_item["change"],
+                "label": f"Design {stage + 1}",
+                "title": item["title"],
+                "change": item["change"],
                 "passed": res.passed,
                 "score": round(res.score, 4),
                 "reason": res.reason,
                 "glb_url": glb_url,
-                "svg_url": svg_url,
+                "svg_url": stage_svgs.get(stage, ""),
                 "board_mm": f"{design['board_w_mm']:.0f} × {design['board_h_mm']:.0f} mm",
                 "efficiency_pct": round(float(sim.get("efficiency", 0.0)) * 100, 2),
-                "loss_w": round(loss_w, 3),
-                "saved_w_per_board": round(saved_w, 3),
+                "loss_w": round(float(sim.get("losses", {}).get("total_w", 0.0)), 3),
                 "l_par_nh": round(float(geom.get("l_par_sw_nh", 0.0)), 1),
                 "ripple_mv": round(float(sim.get("ripple_mv_pp", 0.0)), 1),
                 "v_sw_peak_v": round(float(sim.get("v_sw_peak_v", 0.0)), 1),

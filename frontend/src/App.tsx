@@ -5,8 +5,6 @@ import { ArchitectureDiagram } from './ArchitectureDiagram';
 
 interface PcbGeneration {
   gen: number;
-  iteration: number;
-  trace_count: number;
   label: string;
   title: string;
   change: string;
@@ -18,7 +16,6 @@ interface PcbGeneration {
   board_mm: string;
   efficiency_pct: number;
   loss_w: number;
-  saved_w_per_board: number;
   l_par_nh: number;
   ripple_mv: number;
   v_sw_peak_v: number;
@@ -38,10 +35,6 @@ interface EvolutionResponse {
   dc_board: DcBoardData | null;
   generations: PcbGeneration[];
 }
-
-const FLEET_UNITS = 10_000;
-const KWH_RATE = 0.15;
-const HOURS_PER_YEAR = 8760;
 
 /** Smoothly interpolates numeric readouts with ease-out so evolution deltas feel alive. */
 function useAnimatedNumber(target: number, durationMs = 420): number {
@@ -85,8 +78,7 @@ function Stat({
   sub: string;
   tone?: 'ink' | 'pass' | 'fail';
 }) {
-  const color =
-    tone === 'pass' ? 'text-pass' : tone === 'fail' ? 'text-fail' : 'text-ink';
+  const color = tone === 'pass' ? 'text-pass' : tone === 'fail' ? 'text-fail' : 'text-ink';
   return (
     <div className="py-1">
       <div className="text-[11px] uppercase tracking-wider text-muted font-medium">{label}</div>
@@ -113,7 +105,7 @@ export default function App() {
     if (!playing || !data || tab !== 'pcb') return;
     const timer = setInterval(() => {
       setGenIdx((prev) => (prev >= data.generations.length - 1 ? 0 : prev + 1));
-    }, 360);
+    }, 1200);
     return () => clearInterval(timer);
   }, [playing, data, tab]);
 
@@ -136,23 +128,18 @@ export default function App() {
   const cur = data?.generations[genIdx] ?? data?.generations[0];
   const gen0 = data?.generations[0];
 
-  const targetKwh = cur ? (cur.saved_w_per_board * FLEET_UNITS * HOURS_PER_YEAR) / 1000 : 0;
-  const targetDollars = targetKwh * KWH_RATE;
   const animEff = useAnimatedNumber(cur?.efficiency_pct ?? 0);
   const animLoss = useAnimatedNumber(cur?.loss_w ?? 0);
-  const animKwh = useAnimatedNumber(targetKwh);
-  const animDollars = useAnimatedNumber(targetDollars);
 
   if (!data || !cur || !gen0) {
     return (
       <div className="min-h-screen flex items-center justify-center text-xs text-muted font-mono-tech">
-        Loading PowerPCB evolution…
+        Loading PowerPCB designs…
       </div>
     );
   }
 
-  const lossReductionPct =
-    gen0.loss_w > 0 ? Math.max(0, ((gen0.loss_w - cur.loss_w) / gen0.loss_w) * 100) : 0;
+  const lossReductionPct = gen0.loss_w > 0 ? Math.max(0, ((gen0.loss_w - cur.loss_w) / gen0.loss_w) * 100) : 0;
 
   return (
     <div className="min-h-screen lg:h-screen flex flex-col text-ink">
@@ -169,7 +156,7 @@ export default function App() {
           <nav className="flex items-center gap-4 h-full">
             {(
               [
-                ['pcb', '3D PCB Evolution'],
+                ['pcb', '3D PCB Designs'],
                 ['arch', 'Architecture'],
               ] as const
             ).map(([id, label]) => (
@@ -177,9 +164,7 @@ export default function App() {
                 key={id}
                 onClick={() => setTab(id)}
                 className={`h-full text-xs border-b-2 cursor-pointer transition-[border-color,color] duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] ${
-                  tab === id
-                    ? 'border-ink text-ink font-semibold'
-                    : 'border-transparent text-muted hover:text-ink'
+                  tab === id ? 'border-ink text-ink font-semibold' : 'border-transparent text-muted hover:text-ink'
                 }`}
               >
                 {label}
@@ -197,7 +182,7 @@ export default function App() {
             className="px-3 py-1.5 rounded-[2px] bg-ink hover:opacity-90 text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-[transform,opacity] duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]"
           >
             {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-            {playing ? 'Pause Loop' : 'Auto-Evolve'}
+            {playing ? 'Pause' : 'Play'}
           </button>
         </div>
       </header>
@@ -208,16 +193,14 @@ export default function App() {
         </main>
       ) : (
         <main className="flex-1 lg:min-h-0 grid grid-cols-1 lg:grid-cols-[62%_38%]">
-          {/* Left: Floating 3D PCB + Frictionless 240-Iter Scrubber */}
+          {/* Left: 3D PCB + design scrubber */}
           <section className="p-4 flex flex-col gap-2 min-h-[540px] lg:min-h-0">
             <div className="flex items-center justify-between gap-2 flex-wrap shrink-0">
               <div className="flex flex-wrap gap-1">
-                {[0, 5, 10, 15, data.generations.length - 1].map((idx) => {
-                  const g = data.generations[idx];
-                  if (!g) return null;
+                {data.generations.map((g, idx) => {
                   return (
                     <button
-                      key={g.iteration}
+                      key={g.gen}
                       onClick={() => {
                         setPlaying(false);
                         setGenIdx(idx);
@@ -228,7 +211,7 @@ export default function App() {
                           : 'bg-panel text-muted border-line hover:text-ink'
                       }`}
                     >
-                      Iter {g.iteration}
+                      {g.label}
                     </button>
                   );
                 })}
@@ -256,8 +239,7 @@ export default function App() {
                   dcBoard={data.dc_board}
                   passed={cur.passed}
                   lossW={cur.loss_w}
-                  iteration={cur.iteration}
-                  traceCount={cur.trace_count}
+                  progress={data.generations.length > 1 ? genIdx / (data.generations.length - 1) : 1}
                 />
               ) : (
                 <div className="flex-1 bg-panel border border-line rounded-[2px] p-4 flex items-center justify-center min-h-[420px]">
@@ -266,9 +248,9 @@ export default function App() {
               )}
             </div>
 
-            {/* Frictionless 240-Iteration Scrubber */}
+            {/* Design scrubber */}
             <div className="flex items-center gap-3 pt-1 shrink-0">
-              <span className="font-mono-tech text-[11px] text-muted">ITER 1</span>
+              <span className="font-mono-tech text-[11px] text-muted">DESIGN 1</span>
               <input
                 type="range"
                 min={0}
@@ -279,11 +261,11 @@ export default function App() {
                   setPlaying(false);
                   setGenIdx(Number(e.target.value));
                 }}
-                aria-label="Iteration scrubber"
+                aria-label="Design scrubber"
                 className="flex-1 accent-ink h-1 cursor-pointer"
               />
               <span className="font-mono-tech text-[11px] text-ink font-medium">
-                ITER {cur.iteration} / 240
+                DESIGN {genIdx + 1} / {data.generations.length}
               </span>
             </div>
           </section>
@@ -297,20 +279,23 @@ export default function App() {
               </div>
               <h1 className="font-display text-2xl font-semibold text-ink">{cur.title}</h1>
               <p className="text-xs text-muted">{cur.change}</p>
+              <p className="text-[11px] text-muted italic">
+                Hand-made example designs scored by the PowerPCB simulator. Not results from a training run.
+              </p>
             </div>
 
             {/* Electricity & Cost Optimization */}
             <div className="pb-4 border-b border-line space-y-3">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-muted flex items-center gap-1.5">
                 <Zap className="w-3.5 h-3.5" />
-                Electricity &amp; Cost Savings ({FLEET_UNITS.toLocaleString()} units · 24/7 @ $0.15/kWh)
+                Efficiency &amp; Loss (simulated)
               </div>
 
               <div className="grid grid-cols-2 gap-x-6 gap-y-4">
                 <Stat
                   label="Efficiency"
                   value={`${animEff.toFixed(2)}%`}
-                  sub={`Gen 0: ${gen0.efficiency_pct}% → ${cur.efficiency_pct}%`}
+                  sub={`Design 1: ${gen0.efficiency_pct}% → ${cur.efficiency_pct}%`}
                   tone={cur.efficiency_pct > gen0.efficiency_pct ? 'pass' : 'ink'}
                 />
                 <Stat
@@ -322,18 +307,6 @@ export default function App() {
                       : `Baseline: ${gen0.loss_w.toFixed(2)}W`
                   }
                 />
-                <Stat
-                  label="Electricity Saved / Yr"
-                  value={`${Math.round(animKwh).toLocaleString()} kWh`}
-                  sub={`${cur.saved_w_per_board.toFixed(2)} W saved per board`}
-                  tone={cur.saved_w_per_board > 0 ? 'pass' : 'ink'}
-                />
-                <Stat
-                  label="Annual Cost Saved"
-                  value={`$${Math.round(animDollars).toLocaleString()} / yr`}
-                  sub="Direct power (excludes cooling)"
-                  tone={cur.saved_w_per_board > 0 ? 'pass' : 'ink'}
-                />
               </div>
             </div>
 
@@ -343,21 +316,9 @@ export default function App() {
                 Physics &amp; Layout Verification
               </div>
               <div className="grid grid-cols-4 gap-4">
-                <Stat
-                  label="Hot-Loop L"
-                  value={`${cur.l_par_nh} nH`}
-                  sub={`Gen 0: ${gen0.l_par_nh}nH`}
-                />
-                <Stat
-                  label="Ripple"
-                  value={`${cur.ripple_mv} mV`}
-                  sub={`Gen 0: ${gen0.ripple_mv}mV`}
-                />
-                <Stat
-                  label="Switch Peak"
-                  value={`${cur.v_sw_peak_v} V`}
-                  sub={`Gen 0: ${gen0.v_sw_peak_v}V`}
-                />
+                <Stat label="Hot-Loop L" value={`${cur.l_par_nh} nH`} sub={`Design 1: ${gen0.l_par_nh}nH`} />
+                <Stat label="Ripple" value={`${cur.ripple_mv} mV`} sub={`Design 1: ${gen0.ripple_mv}mV`} />
+                <Stat label="Switch Peak" value={`${cur.v_sw_peak_v} V`} sub={`Design 1: ${gen0.v_sw_peak_v}V`} />
                 <Stat
                   label="DRC Errors"
                   value={`${cur.drc_violations}`}

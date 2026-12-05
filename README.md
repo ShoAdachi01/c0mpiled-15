@@ -26,7 +26,6 @@
   - **Data-Center Power Infrastructure:** **$25.8B – $38.8B/yr** (Grand View Research / MarketsandMarkets)
   - **Global DC–DC Converter Market:** **$14.1B – $15.45B/yr** (IMARC / Precedence Research)
 - **Our Revenue Opportunity:** Capturing just **1%–10% of the value created by a 1% efficiency gain** (`$485M/yr` in savings) represents a **$4.85M – $48.5M ARR** wedge—or **$5M–$20M ARR** from just 20 hyperscale/ODM customers at `$250k–$1M/yr` enterprise licensing.
-- **Verified Benchmark Result:** On our `12V → 5V @ 3A` (`15 W`) buck benchmark (`seed_l1_12v_5v_3a`), 240 iterations lift efficiency from **`90.99%` (`1.48 W` loss, `FAIL`)** to **`96.11%` (`0.60 W` loss, `PASS`)**—cutting wasted heat by **59%** and saving **`~76,212 kWh/yr` (`$11,432/yr`)** per 10,000 units at `$0.15/kWh`.
 - **Real Hardware Artifacts:** Renders live 3D KiCad `.glb` assemblies (`t123yh/atx48`, 115 parts, up to 516 traces & 184 vias) and Texas Instruments `PMP23340` (1.1kW 48V-to-12V GaN) 2D Gerber layouts.
 
 ---
@@ -45,7 +44,8 @@
 
 ## 5. Quickstart
 
-### Interactive 3D PCB Evolution & Architecture UI
+### Interactive 3D PCB Demo & Architecture UI
+The demo shows five hand-made example designs scored by the simulator. It does not show training results.
 ```bash
 # Terminal 1 — FastAPI Backend (:8000)
 uv run --extra demo uvicorn backend.pcb_server:app --host 127.0.0.1 --port 8000

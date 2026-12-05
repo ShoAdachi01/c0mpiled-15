@@ -39,8 +39,8 @@ interface PcbViewer3DProps {
   dcBoard?: DcBoardData | null;
   passed: boolean;
   lossW: number;
-  iteration: number;
-  traceCount: number;
+  /** Position of this design in the sequence, 0 (first) to 1 (last). */
+  progress: number;
 }
 
 export const PcbViewer3D: React.FC<PcbViewer3DProps> = ({
@@ -48,8 +48,7 @@ export const PcbViewer3D: React.FC<PcbViewer3DProps> = ({
   dcBoard,
   passed,
   lossW,
-  iteration,
-  traceCount,
+  progress,
 }) => {
   const mountRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
@@ -205,10 +204,9 @@ export const PcbViewer3D: React.FC<PcbViewer3DProps> = ({
     };
   }, []);
 
-  // Swap visible preloaded KiCad GLB & update progressive copper/via evolution overlay EVERY iteration
+  // Swap visible preloaded KiCad GLB & update the copper/via overlay for each design
   useEffect(() => {
     activeUrlRef.current = glbUrl;
-    const progress = Math.min(1, Math.max(0, (iteration - 1) / 239));
     const heat = !passed && lossW > 0.9 ? Math.min(0.32, (lossW - 0.75) * 0.25) : 0;
     let found = false;
 
@@ -217,7 +215,7 @@ export const PcbViewer3D: React.FC<PcbViewer3DProps> = ({
       root.visible = show;
       if (show) {
         found = true;
-        // Subtle scale refinement as board compacts over 240 iterations
+        // Subtle scale refinement as the board compacts across designs
         const box = new THREE.Box3().setFromObject(root);
         const size = new THREE.Vector3();
         box.getSize(size);
@@ -285,14 +283,12 @@ export const PcbViewer3D: React.FC<PcbViewer3DProps> = ({
     }
 
     if (found) setLoaded(true);
-  }, [glbUrl, passed, lossW, iteration, dcBoard]);
+  }, [glbUrl, passed, lossW, progress, dcBoard]);
 
   return (
     <div className="relative w-full h-full flex-1 min-h-[480px] flex flex-col">
       <div className="absolute top-2 left-2 z-10 pointer-events-none font-mono-tech text-[11px] text-muted bg-canvas/80 px-2 py-0.5 rounded-[2px]">
-        {loaded
-          ? `KiCad 10.0.8 · Iter ${iteration}/240 · ${traceCount} traces · ${dcBoard?.footprints.length ?? 115} parts`
-          : 'Loading KiCad 3D stages…'}
+        {loaded ? `KiCad 10.0.8 · ${dcBoard?.footprints.length ?? 115} parts` : 'Loading KiCad 3D stages…'}
       </div>
       <div ref={mountRef} className="flex-1 w-full h-full cursor-grab active:cursor-grabbing" />
     </div>
