@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "evolft"
+version = "0.1.0"
+description = "Domain-agnostic Continuous Fine-Tuning platform combining Problem GA, GRPO/DPO QLoRA, and Eval Gate."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+gpu = [
+    "unsloth",
+    "trl>=0.15.0",
+    "datasets>=3.0.0",
+    "peft>=0.14.0",
+    "accelerate>=1.0.0",
+    "bitsandbytes>=0.45.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+evolft = "evolft.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/evolft", "src/power_pcb"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
