@@ -72,3 +72,19 @@ uv run evolft colab-run --gpu A100 --task json_extract --trainer grpo --run-dir 
 ```
 
 You can also open [the Colab notebook](notebooks/evolft_colab.ipynb) in a GPU runtime. It runs `evolft run` on the VM and writes checkpoints directly to Google Drive.
+
+## Modal GPU
+
+The PowerPCB comparison runs Gemma 4 E4B on one A100, with ngspice and
+DeepSeek V4.1 Flash 1017 through OpenRouter's PrimeIntellect route.
+Authenticate the Modal CLI or set `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET`.
+Set `OPENROUTER_API_KEY` in the launch environment.
+
+```bash
+uv tool run --from modal modal run --detach scripts/modal_trial.py --run-id gemma4-power-pcb
+```
+
+The `evolft-power-pcb-a100` Modal Volume keeps the baseline, cycle records,
+PCB snapshots, and any promoted adapters under `runs/<run-id>/`. Once the
+previous job ends, reuse its run ID and pass `--cycles` with the desired total
+cycle count to continue from its checkpoint.
