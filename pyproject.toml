@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "evolft"
 version = "0.1.0"
-description = "Domain-agnostic Continuous Fine-Tuning platform combining Problem GA, GRPO/DPO QLoRA, and Eval Gate."
+description = "Continuous fine-tuning (SFT + GRPO/DPO + LoRA soup) for data-center power PCB design, gated by DRC and SPICE verification."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = []
@@ -41,7 +41,7 @@ packages = ["src/evolft", "src/power_pcb"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "tests"]
 
 [tool.ruff]
 line-length = 120

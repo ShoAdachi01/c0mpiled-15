@@ -7,21 +7,10 @@ import importlib.util
 from pathlib import Path
 from typing import Any
 
-from evolft.tasks.json_extract import JsonExtractTask
-from evolft.tasks.python_code import PythonCodeTask
 from evolft.types import TaskSpec
+from power_pcb.task import PowerPcbTask
 
-_BUILTIN_FACTORIES: dict[str, type[Any]] = {
-    "json_extract": JsonExtractTask,
-    "python_code": PythonCodeTask,
-}
-
-try:
-    from power_pcb.task import PowerPcbTask
-
-    _BUILTIN_FACTORIES["power_pcb"] = PowerPcbTask
-except ImportError:
-    pass
+_BUILTIN_FACTORIES: dict[str, type[Any]] = {"power_pcb": PowerPcbTask}
 
 
 def list_builtin_tasks() -> list[tuple[str, str]]:

@@ -59,7 +59,7 @@ Open **`http://127.0.0.1:5173/`**.
 ```bash
 uv run evolft tasks
 uv run --extra gpu evolft run \
-  --task src/power_pcb/task.py:PowerPcbTask --trainer grpo \
+  --task power_pcb --trainer grpo \
   --frontier-base-url https://your-provider.example/v1 \
   --frontier-model your-frontier-model \
   --run-dir runs/power_pcb

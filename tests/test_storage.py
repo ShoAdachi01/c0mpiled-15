@@ -4,11 +4,11 @@ import json
 from pathlib import Path
 
 import pytest
+from toy_tasks import ArithmeticTask
 
 from evolft.buffer import TrainingBuffer
 from evolft.engine import ContinuousFTLoop
 from evolft.storage import RunStorage
-from evolft.tasks.json_extract import JsonExtractTask
 from evolft.trainer import MockTrainer
 from evolft.types import GenerationRecord, RunConfig
 
@@ -44,7 +44,7 @@ def test_run_artifacts_round_trip_without_credentials(tmp_path: Path) -> None:
 def test_committed_cycle_can_replay_buffer_and_ledger_writes(tmp_path: Path, monkeypatch) -> None:
     storage = RunStorage(tmp_path)
     config = RunConfig(trainer="mock", generations=1)
-    task = JsonExtractTask()
+    task = ArithmeticTask()
     save_buffer = storage.save_buffer
 
     def interrupt_after_commit(buffer):
