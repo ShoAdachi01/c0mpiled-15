@@ -1,0 +1,164 @@
+<svg viewBox="0 0 1120 650" width="1120" height="650" xmlns="http://www.w3.org/2000/svg" style="background:#ffffff;font-family:-apple-system,BlinkMacSystemFont,Inter,sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1f2937" />
+    </marker>
+  </defs>
+
+  <!-- (a) Spec & Seed Intake -->
+  <rect x="16" y="24" width="210" height="430" rx="4" fill="none" stroke="#6b7280" stroke-dasharray="5 4" />
+  <text x="16" y="16" font-size="13" font-weight="700" fill="#111827">(a) Spec &amp; Seed Intake</text>
+
+  <rect x="36" y="42" width="170" height="58" rx="6" fill="#dbeafe" stroke="#60a5fa" />
+  <text x="121" y="67" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">PowerSpec Seeds</text>
+  <text x="121" y="84" text-anchor="middle" font-size="10" fill="#374151">L1 / L2 / L3 DC-DC specs</text>
+
+  <rect x="36" y="130" width="170" height="56" rx="6" fill="#ffffff" stroke="#374151" />
+  <text x="121" y="154" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Holdout Anchors</text>
+  <text x="121" y="170" text-anchor="middle" font-size="10" fill="#374151">non-regression benchmarks</text>
+
+  <rect x="36" y="218" width="170" height="62" rx="6" fill="#dbeafe" stroke="#60a5fa" />
+  <text x="121" y="244" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Frontier Advisor</text>
+  <text x="121" y="261" text-anchor="middle" font-size="10" fill="#374151">novel problem + retry loop</text>
+
+  <rect x="36" y="314" width="170" height="72" rx="6" fill="#fef3c7" stroke="#f59e0b" />
+  <text x="121" y="342" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Failure &amp; Seed Pool</text>
+  <text x="121" y="359" text-anchor="middle" font-size="10" fill="#374151">replay · recent bottlenecks</text>
+  <text x="121" y="373" text-anchor="middle" font-size="10" fill="#374151">20% replay ratio</text>
+
+  <line x1="121" y1="100" x2="121" y2="126" stroke="#1f2937" stroke-width="1.2" marker-end="url(#arrow)" />
+  <line x1="121" y1="186" x2="121" y2="214" stroke="#1f2937" stroke-width="1.2" marker-end="url(#arrow)" />
+  <line x1="121" y1="280" x2="121" y2="310" stroke="#1f2937" stroke-width="1.2" marker-end="url(#arrow)" />
+
+  <!-- (b) Exploration & Persistent Buffer -->
+  <rect x="252" y="24" width="585" height="145" rx="4" fill="none" stroke="#6b7280" stroke-dasharray="5 4" />
+  <text x="252" y="16" font-size="13" font-weight="700" fill="#111827">(b) Exploration &amp; Persistent Buffer</text>
+
+  <rect x="272" y="48" width="145" height="60" rx="6" fill="#dbeafe" stroke="#60a5fa" />
+  <text x="344" y="73" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Frontier Rollout</text>
+  <text x="344" y="90" text-anchor="middle" font-size="10" fill="#374151">retries on DRC / sim fail</text>
+
+  <rect x="442" y="48" width="155" height="60" rx="6" fill="#dcfce7" stroke="#4ade80" />
+  <text x="519" y="73" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Local Champion</text>
+  <text x="519" y="90" text-anchor="middle" font-size="10" fill="#374151">samples K candidate PCBs</text>
+
+  <rect x="624" y="42" width="195" height="106" rx="6" fill="#ede9fe" stroke="#a78bfa" />
+  <text x="721" y="68" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">SFT + GRPO Buffer</text>
+  <text x="721" y="88" text-anchor="middle" font-size="10" fill="#374151">SFT: Frontier beats Local</text>
+  <text x="721" y="104" text-anchor="middle" font-size="10" fill="#374151">GRPO: pass/fail groups</text>
+  <text x="721" y="122" text-anchor="middle" font-size="10" fill="#6d28d9" font-weight="600">triggers FT at threshold</text>
+
+  <path d="M 206 70 L 268 70" fill="none" stroke="#1f2937" stroke-width="1.2" marker-end="url(#arrow)" />
+  <path d="M 206 350 L 238 350 L 238 90 L 268 90" fill="none" stroke="#1f2937" stroke-width="1.2" marker-end="url(#arrow)" />
+  <path d="M 417 78 L 438 78" fill="none" stroke="#1f2937" stroke-width="1.2" marker-end="url(#arrow)" />
+  <path d="M 597 78 L 620 78" fill="none" stroke="#1f2937" stroke-width="1.2" marker-end="url(#arrow)" />
+
+  <!-- (c) Continuous Fine-Tuning & Evolution -->
+  <rect x="252" y="190" width="585" height="264" rx="4" fill="none" stroke="#6b7280" stroke-dasharray="5 4" />
+  <text x="252" y="182" font-size="13" font-weight="700" fill="#111827">(c) Continuous Fine-Tuning &amp; Evolution</text>
+
+  <rect x="380" y="206" width="210" height="44" rx="6" fill="#ffffff" stroke="#374151" />
+  <text x="485" y="226" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Trainer Orchestrator</text>
+  <text x="485" y="241" text-anchor="middle" font-size="10" fill="#374151">SFT bridge · GRPO / DPO</text>
+
+  <path d="M 721 148 L 721 228 L 594 228" fill="none" stroke="#1f2937" stroke-width="1.2" marker-end="url(#arrow)" />
+
+  <rect x="272" y="282" width="96" height="58" rx="5" fill="#fee2e2" stroke="#f87171" />
+  <text x="320" y="307" text-anchor="middle" font-size="11" font-weight="700" fill="#111827">Gen 0 · Naive</text>
+  <text x="320" y="324" text-anchor="middle" font-size="9.5" fill="#374151">91.0% eff · FAIL</text>
+  <line x1="368" y1="311" x2="378" y2="311" stroke="#1f2937" stroke-width="1.2" marker-end="url(#arrow)" />
+
+  <rect x="382" y="282" width="96" height="58" rx="5" fill="#fef3c7" stroke="#fbbf24" />
+  <text x="430" y="307" text-anchor="middle" font-size="11" font-weight="700" fill="#111827">Gen 1 · DRC</text>
+  <text x="430" y="324" text-anchor="middle" font-size="9.5" fill="#374151">bounds &amp; traces</text>
+  <line x1="478" y1="311" x2="488" y2="311" stroke="#1f2937" stroke-width="1.2" marker-end="url(#arrow)" />
+
+  <rect x="492" y="282" width="96" height="58" rx="5" fill="#dbeafe" stroke="#60a5fa" />
+  <text x="540" y="307" text-anchor="middle" font-size="11" font-weight="700" fill="#111827">Gen 2 · Snub</text>
+  <text x="540" y="324" text-anchor="middle" font-size="9.5" fill="#374151">MLCC + RC damp</text>
+  <line x1="588" y1="311" x2="598" y2="311" stroke="#1f2937" stroke-width="1.2" marker-end="url(#arrow)" />
+
+  <rect x="602" y="282" width="96" height="58" rx="5" fill="#dbeafe" stroke="#60a5fa" />
+  <text x="650" y="307" text-anchor="middle" font-size="11" font-weight="700" fill="#111827">Gen 3 · Loop</text>
+  <text x="650" y="324" text-anchor="middle" font-size="9.5" fill="#374151">low L_par &amp; RDS</text>
+  <line x1="698" y1="311" x2="708" y2="311" stroke="#1f2937" stroke-width="1.2" marker-end="url(#arrow)" />
+
+  <rect x="712" y="282" width="96" height="58" rx="5" fill="#dcfce7" stroke="#4ade80" />
+  <text x="760" y="307" text-anchor="middle" font-size="11" font-weight="700" fill="#111827">Gen 4 · Win</text>
+  <text x="760" y="324" text-anchor="middle" font-size="9.5" fill="#374151">96.1% eff · PASS</text>
+
+  <rect x="272" y="370" width="250" height="62" rx="6" fill="#ede9fe" stroke="#a78bfa" />
+  <text x="397" y="395" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">LoRA Soup Interpolation</text>
+  <text x="397" y="412" text-anchor="middle" font-size="10" fill="#374151">α ∈ {1.0, 0.5, 0.25} Challenger + Champion</text>
+
+  <rect x="548" y="370" width="260" height="62" rx="6" fill="#fee2e2" stroke="#f87171" />
+  <text x="678" y="395" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Regression &amp; Rollback Guard</text>
+  <text x="678" y="412" text-anchor="middle" font-size="10" fill="#374151">restores previous Champion if Tier 1 fails</text>
+
+  <line x1="485" y1="250" x2="485" y2="278" stroke="#1f2937" stroke-width="1.2" marker-end="url(#arrow)" />
+  <line x1="522" y1="401" x2="544" y2="401" stroke="#1f2937" stroke-width="1.2" marker-end="url(#arrow)" />
+
+  <!-- (d) Verification Cascade -->
+  <rect x="864" y="24" width="238" height="430" rx="4" fill="none" stroke="#6b7280" stroke-dasharray="5 4" />
+  <text x="864" y="16" font-size="13" font-weight="700" fill="#111827">(d) Verification Cascade</text>
+
+  <rect x="884" y="42" width="198" height="52" rx="6" fill="#dbeafe" stroke="#60a5fa" />
+  <text x="983" y="64" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">Stage 1 · Geometry &amp; DRC</text>
+  <text x="983" y="80" text-anchor="middle" font-size="10" fill="#374151">bounds, clearance, L_par</text>
+  <line x1="983" y1="94" x2="983" y2="110" stroke="#1f2937" stroke-width="1.2" marker-end="url(#arrow)" />
+
+  <rect x="884" y="112" width="198" height="52" rx="6" fill="#dbeafe" stroke="#60a5fa" />
+  <text x="983" y="134" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">Stage 2 · Circuit Sim</text>
+  <text x="983" y="150" text-anchor="middle" font-size="10" fill="#374151">ngspice / ODE transient</text>
+  <line x1="983" y1="164" x2="983" y2="180" stroke="#1f2937" stroke-width="1.2" marker-end="url(#arrow)" />
+
+  <rect x="884" y="182" width="198" height="52" rx="6" fill="#dcfce7" stroke="#4ade80" />
+  <text x="983" y="204" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">Tier 1 · Holdout Gate</text>
+  <text x="983" y="220" text-anchor="middle" font-size="10" fill="#374151">improvement + 0 regressions</text>
+  <line x1="983" y1="234" x2="983" y2="250" stroke="#1f2937" stroke-width="1.2" marker-end="url(#arrow)" />
+
+  <rect x="884" y="252" width="198" height="52" rx="6" fill="#dcfce7" stroke="#4ade80" />
+  <text x="983" y="274" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">Tier 2 · Generalization</text>
+  <text x="983" y="290" text-anchor="middle" font-size="10" fill="#374151">periodic audit score</text>
+  <line x1="983" y1="304" x2="983" y2="320" stroke="#1f2937" stroke-width="1.2" marker-end="url(#arrow)" />
+
+  <rect x="884" y="322" width="198" height="52" rx="6" fill="#fef3c7" stroke="#f59e0b" />
+  <text x="983" y="344" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">Ledger &amp; Adapters</text>
+  <text x="983" y="360" text-anchor="middle" font-size="10" fill="#374151">state.json · ledger.jsonl</text>
+  <line x1="983" y1="374" x2="983" y2="384" stroke="#1f2937" stroke-width="1.2" marker-end="url(#arrow)" />
+
+  <rect x="884" y="386" width="198" height="52" rx="6" fill="#ffedd5" stroke="#fb923c" />
+  <text x="983" y="408" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">3D PCB + Cost Output</text>
+  <text x="983" y="424" text-anchor="middle" font-size="10" fill="#374151">GLB · SVG · .kicad_pcb · $/yr</text>
+
+  <path d="M 808 311 L 848 311 L 848 68 L 880 68" fill="none" stroke="#1f2937" stroke-width="1.2" marker-end="url(#arrow)" />
+
+  <!-- (e) Compute & Persistence Layer -->
+  <rect x="16" y="492" width="1086" height="106" rx="4" fill="none" stroke="#6b7280" stroke-dasharray="5 4" />
+  <text x="16" y="484" font-size="13" font-weight="700" fill="#111827">(e) Compute &amp; Persistence Layer</text>
+
+  <rect x="34" y="512" width="194" height="70" rx="6" fill="#fee2e2" stroke="#f87171" />
+  <text x="131" y="542" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Bottleneck Diagnosis</text>
+  <text x="131" y="560" text-anchor="middle" font-size="10" fill="#374151">ripple · drop · Vsw_pk</text>
+
+  <rect x="248" y="512" width="194" height="70" rx="6" fill="#ede9fe" stroke="#a78bfa" />
+  <text x="345" y="542" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Self-Correction Loop</text>
+  <text x="345" y="560" text-anchor="middle" font-size="10" fill="#374151">verify() feedback retries</text>
+
+  <rect x="462" y="512" width="194" height="70" rx="6" fill="#dcfce7" stroke="#4ade80" />
+  <text x="559" y="542" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Electricity Optimizer</text>
+  <text x="559" y="560" text-anchor="middle" font-size="10" fill="#374151">loss (W) -&gt; kWh &amp; $/yr</text>
+
+  <rect x="676" y="512" width="194" height="70" rx="6" fill="#fef3c7" stroke="#f59e0b" />
+  <text x="773" y="542" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Artifact Studio</text>
+  <text x="773" y="560" text-anchor="middle" font-size="10" fill="#374151">3D PCB · SVG · KiCad</text>
+
+  <rect x="890" y="512" width="194" height="70" rx="6" fill="#dbeafe" stroke="#60a5fa" />
+  <text x="987" y="542" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Colab / Modal GPU</text>
+  <text x="987" y="560" text-anchor="middle" font-size="10" fill="#374151">QLoRA · A100 runner</text>
+
+  <path d="M 560 492 L 560 458" fill="none" stroke="#6b7280" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow)" />
+
+  <text x="16" y="622" font-size="11.5" font-weight="700" fill="#111827">Figure 1. evolft × PowerPCB — Continuous Post-Training &amp; Physics-Verified PCB Optimization.</text>
+  <text x="16" y="639" font-size="10.5" fill="#4b5563">Seed specs (a) and Frontier/Local exploration (b) feed SFT+GRPO fine-tuning and LoRA Soup (c), gated by DRC &amp; SPICE/ODE verification (d) to cut power loss and cost.</text>
+</svg>

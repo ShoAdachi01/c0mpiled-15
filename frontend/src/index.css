@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Outfit", "Inter", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: #e2e2e0;
+  --color-panel: #eeeeec;
+  --color-line: #d6d6d4;
+  --color-ink: #121214;
+  --color-muted: #6a6a70;
+  --color-pass: #2f9c8a;
+  --color-fail: #ff6a2b;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background-color: var(--color-canvas);
+  background-image: radial-gradient(#c9c9c7 1px, transparent 1px);
+  background-size: 25px 25px;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
