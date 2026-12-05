@@ -1,74 +1,67 @@
-# evolft
+# evolft × PowerPCB
 
-**Frontier 常駐（全問並走・直接出題・自己修正リトライ）× Local 単一 Champion LoRA 継続 FT（データ蓄積トリガー）**
+**Continuous Post-Training Software Factory for Physics-Verified Power Electronics PCB Design**
 
-## Architecture
+---
 
-1. **Phase A · Explore → Parallel → Verify → Buffer.** Frontier proposes problems directly from seeds, recent scores, and verifier failures. Proposals retain the chosen seed’s inputs and verifier metadata. Each round mixes proposals with seed replay. Frontier attempts every selected problem while Local samples multiple answers from the current Champion. `TaskSpec.verify()` scores the answers and provides feedback for Frontier’s self-correction retries. An optional Frontier judge reviews verifier-passing answers. A novel proposal enters the training pools only if Frontier passes it.
-2. **Phase B · SFT + GRPO.** The persistent buffer collects Local rollout groups with both passes and failures for GRPO. It also collects verified Frontier answers for SFT when all Local attempts fail or Frontier beats the best Local score by the configured margin. Reaching either enabled pool’s minimum triggers fine-tuning. If the exploration round cap is reached first, the data carries forward. When both types of data are available, a short SFT bridge precedes GRPO. SFT can run by itself when there are no usable GRPO problems. `--trainer dpo` selects DPO in place of GRPO.
-3. **Two-tier Eval Gate + LoRA Soup.** Tier 1 checks the Challenger on a fixed development holdout for improvement and regressions on previously passed items. It tries the full Challenger first, then configured blends of Challenger and Champion LoRA weights. The first passing candidate becomes the sole active Champion. If all fail, the previous Champion is restored. When an audit set is available, Tier 2 periodically records the effective Champion’s generalization score. Promotion is decided by Tier 1.
+## 1. The Problem
+General-purpose LLMs can write software, but one-shot hardware generation fails in the physical world. When an LLM designs a DC–DC power-supply PCB, naive layouts suffer from high hot-loop parasitic inductance, excessive voltage ripple, load-step transient drops, and wasted electrical energy turned into heat. Across thousands of boards running 24/7 in data centers or industrial fleets, even ~1 W of unnecessary power loss per module wastes tens of thousands of kWh per year.
 
-## Local mock quickstart
+## 2. Our Solution & Impact
+`evolft × PowerPCB` closes the loop between **continuous LLM post-training** and **deterministic hardware physics verification**:
+- **Never trusts unverified layouts:** Every candidate PCB is checked against **Stage 1 Geometry & DRC** (board bounds, clearances, trace widths, hot-loop inductance `L_par`) and **Stage 2 Circuit Simulation** (`ngspice` SPICE or ODE transient solver).
+- **Self-improving software factory:** Frontier exploration + Local Champion rollouts feed an **SFT + GRPO** replay buffer, fine-tune a local LoRA Challenger, and only promote a new Champion (via **LoRA Soup** interpolation `α ∈ {1.0, 0.5, 0.25}`) if it beats the holdout benchmark with zero regressions.
+- **Measurable electricity & cost savings:** On the `12V → 5V @ 3A` (`15 W`) buck converter benchmark (`seed_l1_12v_5v_3a`), optimization across 240 iterations improves efficiency from **`90.99%` (`1.48 W` loss, `FAIL`)** to **`96.11%` (`0.60 W` loss, `PASS`)**—cutting wasted heat by **59%** and saving **~76,212 kWh/yr (`$11,432/yr`)** across a 10,000-unit 24/7 fleet at `$0.15/kWh` (excluding cooling overhead).
+- **Real Data-Center Hardware Visualization:** Renders progressive KiCad 10.0.8 3D `.glb` assemblies (`t123yh/atx48`, 115 parts, up to 516 traces & 184 vias) alongside Texas Instruments `PMP23340` (1.1kW 48V-to-12V GaN) 2D Gerber layouts.
 
-The mock trainer and mock Frontier exercise the loop on CPU without API credentials. Mock Frontier replays seed problems.
+---
 
+## 3. Architecture
+
+![evolft × PowerPCB Architecture](docs/architecture.svg)
+
+1. **(a) Spec & Seed Intake (`src/power_pcb/benchmarks.py`):** Supplies `PowerSpec` constraints (`Vin`, `Vout`, `I_load`, `max_ripple_mv`, `max_transient_mv`, `target_efficiency`, DRC bounds) and fixed holdout anchors.
+2. **(b) Exploration & Persistent Buffer (`src/evolft/engine.py`, `advisor.py`, `buffer.py`):**
+   - A **Frontier Advisor** proposes problems and retries with `PowerPcbTask.verify()` feedback.
+   - The **Local Champion** samples candidate designs in parallel.
+   - Contrastive pass/fail rollout groups enter the **GRPO** pool; Frontier wins (`>= 0.15` score margin) enter the **SFT** pool.
+3. **(c) Continuous Fine-Tuning & LoRA Soup (`src/evolft/trainer.py`, `evaluator.py`):**
+   - Reaching pool thresholds triggers an **SFT bridge + GRPO** (or DPO) update.
+   - **Tier 1 Holdout Gate** tests the Challenger and LoRA Soup blends (`1.0, 0.5, 0.25`), promoting the first passing candidate or rolling back cleanly.
+4. **(d) Verification Cascade (`src/power_pcb/geometry.py`, `simulator.py`, `scoring.py`, `renderer.py`):**
+   - Runs DRC, transient circuit simulation, tiered scoring `[0.0, 1.0]`, and exports `.svg` + `.kicad_pcb` artifacts.
+
+---
+
+## 4. Quickstart
+
+### Run the Interactive 3D PCB Evolution & Architecture Demo
+**Terminal 1 — FastAPI Backend (`:8000`):**
 ```bash
+uv run uvicorn backend.pcb_server:app --host 127.0.0.1 --port 8000
+```
+
+**Terminal 2 — React + Three.js Frontend (`:5173`):**
+```bash
+cd frontend
+npm install
+npm run dev -- --port 5173
+```
+Open **`http://127.0.0.1:5173/`** to watch the live 240-iteration 3D KiCad PCB evolution, 2D Gerber CAD view, electricity/cost savings, and animated architecture loop.
+
+### Run the `evolft` Training & Verification CLI
+```bash
+# List available tasks
 uv run evolft tasks
-uv run evolft run --task json_extract --trainer mock --generations 3 --run-dir runs/smoke
-uv run evolft dashboard --run-dir runs/smoke
-```
 
-The dashboard defaults to `http://127.0.0.1:8765`. Use `--static-only` to render HTML without serving it. The run directory holds `config.json`, `state.json`, `buffer.json`, `ledger.jsonl`, `dashboard.html`, and Champion checkpoints under `adapters/`. Resume with the same run directory, task, trainer, and model. Set `--generations` to the desired total cycle count.
-
-## OpenAI-compatible Frontier
-
-Set `OPENAI_API_KEY` in the environment if your provider requires authentication. Supply the base URL and model together. evolft appends `/chat/completions` to the base URL.
-
-```bash
-uv run --extra gpu evolft run \
-  --task json_extract --trainer grpo \
-  --frontier-base-url https://your-provider.example/v1 \
-  --frontier-model your-frontier-model \
-  --run-dir runs/frontier
-```
-
-`--model` selects the Local base model for QLoRA. The default is `unsloth/Qwen2.5-14B-Instruct-bnb-4bit`.
-
-| Flag | Default | Behavior |
-| --- | --- | --- |
-| `--frontier-api-key` | `OPENAI_API_KEY` | Overrides the environment key when supplied. |
-| `--frontier-retries` | `2` | Max self-correction attempts after the initial answer fails verification. |
-| `--enable-frontier-judge` | Off | Use the same Frontier model to review verifier-passing exploration answers. |
-| `--problems-per-gen` / `--num-generations` | `8` / `4` | Target problems per exploration round and Local samples per prompt, respectively. |
-| `--replay-ratio` | `0.20` | Target share of seed replay in each round. |
-| `--min-grpo-problems` / `--min-sft-examples` | `2` / `2` | Either threshold can trigger fine-tuning. |
-| `--sft-score-margin` | `0.15` | Required Frontier score advantage when at least one Local answer passes. |
-| `--max-explore-rounds-per-cycle` | `4` | Exploration cap before deferring fine-tuning to a later cycle. |
-| `--interpolation-alphas` | `1.0,0.5,0.25` | Challenger weights to try in LoRA Soup. |
-| `--max-anchor-regressions` / `--audit-every-n-gens` | `0` / `2` | Allowed Tier 1 anchor regressions and Tier 2 audit interval in fine-tuning cycles. |
-
-## Tasks and PowerPcbTask
-
-`json_extract` verifies structured extraction. `python_code` verifies Python solutions against test cases. Custom tasks can be loaded as `module:attr` or `path/to/task.py:Attr` and implement `TaskSpec` by supplying seed problems, a holdout, and a verifier.
-
-`PowerPcbTask` verifies DC–DC converter circuit and PCB layout co-design with design-rule checks and transient simulation. Install `ngspice` to use its SPICE backend. Set `POWER_PCB_BACKEND=ngspice` to require it. The default `auto` uses the ODE fallback when `ngspice` is unavailable.
-
-```bash
+# Run PowerPCB continuous fine-tuning with a Frontier endpoint + GPU
 uv run --extra gpu evolft run \
   --task src/power_pcb/task.py:PowerPcbTask --trainer grpo \
   --frontier-base-url https://your-provider.example/v1 \
   --frontier-model your-frontier-model \
   --run-dir runs/power_pcb
+
+# Run PowerPCB + evolft test suite
+uv run pytest
 ```
-
-SVG and KiCad snapshots default to `runs/pcb_snapshots`. Set `POWER_PCB_SNAPSHOT_DIR` to choose another location.
-
-## Colab GPU
-
-With an authenticated `colab` CLI on your PATH, run the following from the repo root. `colab-run` uploads the workspace, installs GPU dependencies on the VM, attempts to install `ngspice`, and downloads the run artifacts. It stops the VM by default. Use `--keep-vm` to keep the session running. For a Frontier endpoint, pass the same flags as for `run` and use an endpoint reachable from the Colab VM.
-
-```bash
-uv run evolft colab-run --gpu A100 --task json_extract --trainer grpo --run-dir runs/colab
-```
-
-You can also open [the Colab notebook](notebooks/evolft_colab.ipynb) in a GPU runtime. It runs `evolft run` on the VM and writes checkpoints directly to Google Drive.
+*(Optional: install `ngspice` and set `POWER_PCB_BACKEND=ngspice` to use SPICE instead of the built-in ODE solver; see [`notebooks/evolft_colab.ipynb`](notebooks/evolft_colab.ipynb) for Colab A100 execution.)*

@@ -9,3 +9,9 @@ runs/
 *.tar.gz
 dist/
 build/
+
+# NEVER commit internal docs
+*Internal-NEVER-push*
+ Internal-NEVER-push/
+
+node_modules/
