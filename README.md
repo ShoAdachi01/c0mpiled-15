@@ -1,4 +1,4 @@
-# evolft × PowerPCB
+# evolft
 
 **Continuous Post-Training Software Factory for Data-Center Power PCB Optimization**
 
