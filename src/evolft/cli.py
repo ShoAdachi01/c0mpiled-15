@@ -71,6 +71,10 @@ def _add_run_arguments(parser: argparse.ArgumentParser) -> None:
 
     parser.add_argument("--frontier-base-url", help="OpenAI-compatible API base URL")
     parser.add_argument("--frontier-model", help="Frontier model for proposals, solving, and judging")
+    parser.add_argument(
+        "--openrouter-distillation-provider",
+        help="Pin OpenRouter requests to a provider that allows text distillation",
+    )
     parser.add_argument("--frontier-api-key", help="Defaults to OPENAI_API_KEY")
     parser.add_argument("--frontier-retries", type=int, default=2)
     parser.add_argument("--enable-frontier-judge", action="store_true")
@@ -136,6 +140,7 @@ def _config_from_args(args: argparse.Namespace) -> RunConfig:
         seed=args.seed,
         frontier_base_url=args.frontier_base_url,
         frontier_model=args.frontier_model,
+        openrouter_distillation_provider=args.openrouter_distillation_provider,
         frontier_api_key=args.frontier_api_key,
         frontier_retries=args.frontier_retries,
         enable_frontier_judge=args.enable_frontier_judge,
@@ -167,6 +172,7 @@ def build_parser() -> argparse.ArgumentParser:
     colab_p = sub.add_parser("colab-run", help="Provision Colab GPU via colab CLI and run FT")
     _add_run_arguments(colab_p)
     colab_p.add_argument("--gpu", default="A100", help="Colab GPU (A100, H100, L4, T4)")
+    colab_p.add_argument("--no-gpu-fallback", action="store_true")
     colab_p.add_argument("--high-mem", action="store_true", help="Request high-RAM Colab shape")
     colab_p.add_argument("--session", default=None, help="Explicit Colab session name")
     colab_p.add_argument("--keep-vm", action="store_true", help="Keep Colab VM running after completion")
@@ -202,6 +208,7 @@ def main(argv: list[str] | None = None) -> int:
             high_mem=args.high_mem,
             session_name=args.session,
             keep_vm=args.keep_vm,
+            allow_gpu_fallback=not args.no_gpu_fallback,
         )
         return 0
 

@@ -299,7 +299,8 @@ class UnslothGRPOTrainer(BaseTrainer):
                 FastLanguageModel.from_pretrained,
                 raw_load_kwargs,
             )
-            self.model, self.tokenizer = FastLanguageModel.from_pretrained(**load_kwargs)
+            self.model, loaded_tokenizer = FastLanguageModel.from_pretrained(**load_kwargs)
+            self.tokenizer = getattr(loaded_tokenizer, "tokenizer", loaded_tokenizer)
             self.model = FastLanguageModel.get_peft_model(
                 self.model,
                 r=self.config.lora_rank,

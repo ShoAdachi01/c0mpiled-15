@@ -300,3 +300,23 @@ def test_colab_remote_snapshot_dir(
     assert remote_config["run_dir"] == "/content/evolft/runs/pcb run"
     expected = override if override is not None else f"{remote_config['run_dir']}/pcb_snapshots"
     assert f"POWER_PCB_SNAPSHOT_DIR={expected}" in remote_env
+
+
+def test_colab_can_require_requested_gpu(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(colab_runner.shutil, "which", lambda _: "/fake/colab")
+    monkeypatch.setattr(colab_runner, "_package_workspace", lambda *_: None)
+    commands = []
+
+    def unavailable(args, **kwargs):
+        commands.append(args)
+        return subprocess.CompletedProcess(args, 1, stderr="out of capacity")
+
+    monkeypatch.setattr(colab_runner, "_run_colab_cmd", unavailable)
+    with pytest.raises(RuntimeError, match="out of capacity"):
+        colab_runner.run_on_colab(
+            RunConfig(run_dir=str(tmp_path)),
+            gpu="A100",
+            session_name="trial",
+            allow_gpu_fallback=False,
+        )
+    assert commands == [["new", "-s", "trial", "--gpu", "A100"]]

@@ -10,8 +10,6 @@ runs/
 dist/
 build/
 
-# NEVER commit internal docs
-*Internal-NEVER-push*
- Internal-NEVER-push/
+.env
 
 node_modules/
