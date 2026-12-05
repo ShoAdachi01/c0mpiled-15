@@ -1,6 +1,6 @@
 # evolft
 
-**Continuous Post-Training Software Factory for Data-Center Power PCB Optimization**
+**Continuous fine-tuning for data-center power PCB design**
 
 ![evolft × PowerPCB demo](docs/demo.png)
 
@@ -19,17 +19,7 @@
 
 ---
 
-## 3. Impact, Market & TAM
-- **Global Data-Center Electricity Problem (IEA):** Global data centers consumed **~415 TWh in 2024** and **~485 TWh in 2025** (+17% YoY), projected to reach **~945–1,000 TWh by 2030** due to AI workloads. At `$0.10–$0.15/kWh`, that is **$48.5B–$72.7B/yr** in global data-center electricity spend today.
-- **What Just 1% Optimization Saves:** Improving power-delivery efficiency by **just 1%** globally saves **~4.85 TWh/yr** (**$485M–$727M/yr** in direct electricity, excluding cooling), growing to **~9.45 TWh/yr ($945M–$1.4B/yr)** by 2030.
-- **Hardware TAM (2026):**
-  - **Data-Center Power Infrastructure:** **$25.8B – $38.8B/yr** (Grand View Research / MarketsandMarkets)
-  - **Global DC–DC Converter Market:** **$14.1B – $15.45B/yr** (IMARC / Precedence Research)
-- **Our Revenue Opportunity:** Capturing just **1%–10% of the value created by a 1% efficiency gain** (`$485M/yr` in savings) represents a **$4.85M – $48.5M ARR** wedge—or **$5M–$20M ARR** from just 20 hyperscale/ODM customers at `$250k–$1M/yr` enterprise licensing.
-
----
-
-## 4. Architecture
+## 3. Architecture
 
 ![evolft × PowerPCB Architecture](docs/architecture.svg)
 
@@ -41,7 +31,7 @@
 
 ---
 
-## 5. Quickstart
+## 4. Quickstart
 
 ### PCB Demo & Architecture UI
 The demo shows five hand-made example designs scored by the simulator. It does not show training results.
@@ -65,7 +55,13 @@ uv run --extra gpu evolft run \
 uv run pytest
 ```
 
-## 6. Modal experiments
+### Code style
+```bash
+uv run ruff check . && uv run ruff format .   # Python
+cd frontend && npm run format && npm run lint  # TypeScript (Prettier + tsc)
+```
+
+## 5. Modal experiments
 
 ### Run a sealed PowerPCB comparison
 
