@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, Pause, Play, Zap } from 'lucide-react';
+import { Pause, Play, Zap } from 'lucide-react';
 import { PcbViewer3D, type DcBoardData, type PcbDesignData } from './PcbViewer3D';
 import { ArchitectureDiagram } from './ArchitectureDiagram';
 
@@ -290,25 +290,13 @@ export default function App() {
 
           {/* Right: Flat Utilitarian Summary Panel */}
           <section className="bg-panel border-t lg:border-t-0 lg:border-l border-line p-5 flex flex-col gap-4 lg:overflow-y-auto">
-            {/* Header & Verdict */}
-            <div className="flex items-start justify-between gap-4 pb-4 border-b border-line">
-              <div className="space-y-1">
-                <div className="font-mono-tech text-xs text-muted">
-                  {cur.label} · {cur.board_mm}
-                </div>
-                <h1 className="font-display text-2xl font-semibold text-ink">{cur.title}</h1>
-                <p className="text-xs text-muted">{cur.change}</p>
+            {/* Header */}
+            <div className="pb-4 border-b border-line space-y-1">
+              <div className="font-mono-tech text-xs text-muted">
+                {cur.label} · {cur.board_mm}
               </div>
-              <span
-                className={`px-2.5 py-1 rounded-[2px] border text-xs font-mono-tech font-medium flex items-center gap-1.5 shrink-0 ${
-                  cur.passed
-                    ? 'border-pass/50 text-pass bg-pass/10'
-                    : 'border-fail/50 text-fail bg-fail/10'
-                }`}
-              >
-                {cur.passed ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertCircle className="w-3.5 h-3.5" />}
-                {cur.passed ? `PASS · ${cur.score.toFixed(2)}` : `FAIL · ${cur.reason}`}
-              </span>
+              <h1 className="font-display text-2xl font-semibold text-ink">{cur.title}</h1>
+              <p className="text-xs text-muted">{cur.change}</p>
             </div>
 
             {/* Electricity & Cost Optimization */}
