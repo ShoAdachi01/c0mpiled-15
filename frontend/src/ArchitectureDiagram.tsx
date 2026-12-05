@@ -394,11 +394,11 @@ export const ArchitectureDiagram: React.FC = () => {
           />
 
           {[
-            { k: 'gen0', x: 272, t: 'Gen 0 · Naive', s: '89.7% eff · FAIL', bg: '#fee2e2', bd: '#f87171' },
+            { k: 'gen0', x: 272, t: 'Gen 0 · Naive', s: 'baseline layout', bg: '#fee2e2', bd: '#f87171' },
             { k: 'gen1', x: 382, t: 'Gen 1 · DRC', s: 'bounds & traces', bg: '#fef3c7', bd: '#fbbf24' },
             { k: 'gen2', x: 492, t: 'Gen 2 · Snub', s: 'MLCC + RC damp', bg: '#dbeafe', bd: '#60a5fa' },
             { k: 'gen3', x: 602, t: 'Gen 3 · Loop', s: 'low L_par & RDS', bg: '#dbeafe', bd: '#60a5fa' },
-            { k: 'gen4', x: 712, t: 'Gen 4 · Win', s: '96.1% eff · PASS', bg: '#dcfce7', bd: '#4ade80' },
+            { k: 'gen4', x: 712, t: 'Gen 4 · Win', s: 'goal: all specs pass', bg: '#dcfce7', bd: '#4ade80' },
           ].map((g, i) => (
             <g key={g.t} style={nodeStyle(g.k)}>
               <rect
@@ -577,7 +577,7 @@ export const ArchitectureDiagram: React.FC = () => {
           {[
             { x: 34, t: 'Bottleneck Diagnosis', s: 'ripple · drop · Vsw_pk', bg: '#fee2e2', bd: '#f87171' },
             { x: 248, t: 'Self-Correction Loop', s: 'verify() feedback retries', bg: '#ede9fe', bd: '#a78bfa' },
-            { x: 462, t: 'Electricity Optimizer', s: 'loss (W) -> kWh & $/yr', bg: '#dcfce7', bd: '#4ade80' },
+            { x: 462, t: 'Loss Breakdown', s: 'per-component loss (W)', bg: '#dcfce7', bd: '#4ade80' },
             { x: 676, t: 'Artifact Studio', s: 'SVG · KiCad', bg: '#fef3c7', bd: '#f59e0b' },
             { x: 890, t: 'Colab / Modal GPU', s: 'QLoRA · A100 runner', bg: '#dbeafe', bd: '#60a5fa' },
           ].map((m) => (
