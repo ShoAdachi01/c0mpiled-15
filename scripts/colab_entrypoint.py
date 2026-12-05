@@ -9,7 +9,10 @@ from pathlib import Path
 import shutil
 import sys
 
-for _candidate in ("/content/evolft/src", str(Path(__file__).resolve().parents[1] / "src")):
+_src_candidates = ["/content/evolft/src"]
+if "__file__" in globals():
+    _src_candidates.append(str(Path(__file__).resolve().parents[1] / "src"))
+for _candidate in _src_candidates:
     if Path(_candidate).is_dir() and _candidate not in sys.path:
         sys.path.insert(0, _candidate)
 importlib.invalidate_caches()
