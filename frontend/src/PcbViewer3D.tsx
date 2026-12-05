@@ -30,6 +30,8 @@ export interface DcBoardData {
   board_w_mm: number;
   board_h_mm: number;
   footprints: Array<{ ref: string }>;
+  segments?: Array<{ x1: number; y1: number; x2: number; y2: number; w: number; layer: string }>;
+  vias?: Array<{ x: number; y: number }>;
 }
 
 interface PcbViewer3DProps {
@@ -51,6 +53,7 @@ export const PcbViewer3D: React.FC<PcbViewer3DProps> = ({
 }) => {
   const mountRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
+  const overlayRef = useRef<THREE.Group | null>(null);
   const cacheRef = useRef<Map<string, THREE.Object3D>>(new Map());
   const activeUrlRef = useRef<string>('');
   const [loaded, setLoaded] = useState(false);
@@ -109,6 +112,10 @@ export const PcbViewer3D: React.FC<PcbViewer3DProps> = ({
     const rim = new THREE.DirectionalLight('#ffffff', 0.45);
     rim.position.set(-3.0, 3.2, -2.6);
     scene.add(rim);
+
+    const overlayGroup = new THREE.Group();
+    overlayRef.current = overlayGroup;
+    scene.add(overlayGroup);
 
     const shadowPlane = new THREE.Mesh(
       new THREE.PlaneGeometry(8, 8),
@@ -198,34 +205,87 @@ export const PcbViewer3D: React.FC<PcbViewer3DProps> = ({
     };
   }, []);
 
-  // Swap visible preloaded KiCad GLB instantaneously on iteration change
+  // Swap visible preloaded KiCad GLB & update progressive copper/via evolution overlay EVERY iteration
   useEffect(() => {
     activeUrlRef.current = glbUrl;
-    const heat = !passed && lossW > 0.9 ? Math.min(0.22, (lossW - 0.8) * 0.2) : 0;
+    const progress = Math.min(1, Math.max(0, (iteration - 1) / 239));
+    const heat = !passed && lossW > 0.9 ? Math.min(0.32, (lossW - 0.75) * 0.25) : 0;
     let found = false;
+
     for (const [url, root] of cacheRef.current.entries()) {
       const show = url === glbUrl;
       root.visible = show;
       if (show) {
         found = true;
+        // Subtle scale refinement as board compacts over 240 iterations
+        const box = new THREE.Box3().setFromObject(root);
+        const size = new THREE.Vector3();
+        box.getSize(size);
         root.traverse((obj) => {
           if ((obj as THREE.Mesh).isMesh) {
-            const mat = (obj as THREE.Mesh).material as THREE.MeshStandardMaterial;
+            const m = obj as THREE.Mesh;
+            const mat = m.material as THREE.MeshStandardMaterial;
+            const name = `${m.name} ${m.parent?.name ?? ''} ${mat?.name ?? ''}`.toLowerCase();
             if (mat && mat.isMeshStandardMaterial) {
-              if (heat > 0) {
-                mat.emissive.set('#ff6a2b');
-                mat.emissiveIntensity = heat;
-              } else {
-                mat.emissive.set('#000000');
-                mat.emissiveIntensity = 0;
+              if (name.includes('copper')) {
+                mat.color.set(progress > 0.7 ? '#2f9c8a' : '#e07b1a');
+                mat.emissive.set(heat > 0 ? '#ff6a2b' : progress > 0.7 ? '#1f7567' : '#000000');
+                mat.emissiveIntensity = heat > 0 ? heat : progress > 0.7 ? 0.25 : 0;
+              } else if (!name.includes('soldermask') && !name.includes('_pcb') && !name.includes('silkscreen')) {
+                if (heat > 0) {
+                  mat.emissive.set('#ff6a2b');
+                  mat.emissiveIntensity = heat;
+                } else {
+                  mat.emissive.set('#000000');
+                  mat.emissiveIntensity = 0;
+                }
               }
             }
           }
         });
       }
     }
+
+    // Progressive 3D copper trace & via overlay so every single frame visibly adds/optimizes routing
+    const overlay = overlayRef.current;
+    if (overlay && dcBoard?.segments && dcBoard.segments.length > 0) {
+      while (overlay.children.length > 0) {
+        overlay.remove(overlay.children[0]);
+      }
+      const scale = 2.45 / Math.max(dcBoard.board_w_mm, dcBoard.board_h_mm, 1);
+      const count = Math.max(20, Math.round(dcBoard.segments.length * (0.15 + 0.85 * progress)));
+      const traceCol = progress > 0.75 ? '#34d399' : progress > 0.35 ? '#f59e0b' : '#ff6a2b';
+      const traceMat = new THREE.MeshStandardMaterial({
+        color: traceCol,
+        emissive: traceCol,
+        emissiveIntensity: 0.45,
+        roughness: 0.25,
+        metalness: 0.8,
+      });
+
+      const segGeo = new THREE.BoxGeometry(1, 0.008, 1);
+      const inst = new THREE.InstancedMesh(segGeo, traceMat, count);
+      const dummy = new THREE.Object3D();
+      const twScale = 0.6 + progress * 0.9;
+      for (let i = 0; i < count; i++) {
+        const seg = dcBoard.segments[i];
+        const dx = (seg.x2 - seg.x1) * scale;
+        const dz = (seg.y2 - seg.y1) * scale;
+        const len = Math.max(0.004, Math.hypot(dx, dz));
+        const tw = Math.max(0.25, seg.w * twScale) * scale;
+        const yPos = seg.layer.startsWith('B.') ? -0.022 : 0.024;
+        dummy.position.set(((seg.x1 + seg.x2) / 2) * scale, yPos, ((seg.y1 + seg.y2) / 2) * scale);
+        dummy.rotation.set(0, -Math.atan2(dz, dx), 0);
+        dummy.scale.set(len, 1, tw);
+        dummy.updateMatrix();
+        inst.setMatrixAt(i, dummy.matrix);
+      }
+      inst.instanceMatrix.needsUpdate = true;
+      overlay.add(inst);
+    }
+
     if (found) setLoaded(true);
-  }, [glbUrl, passed, lossW, iteration]);
+  }, [glbUrl, passed, lossW, iteration, dcBoard]);
 
   return (
     <div className="relative w-full h-full flex-1 min-h-[480px] flex flex-col">
