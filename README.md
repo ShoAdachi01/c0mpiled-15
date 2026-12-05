@@ -2,7 +2,7 @@
 
 **Continuous Post-Training Software Factory for Data-Center Power PCB Optimization**
 
-![evolft × PowerPCB 3D Demo](docs/demo.png)
+![evolft × PowerPCB demo](docs/demo.png)
 
 ---
 
@@ -26,7 +26,6 @@
   - **Data-Center Power Infrastructure:** **$25.8B – $38.8B/yr** (Grand View Research / MarketsandMarkets)
   - **Global DC–DC Converter Market:** **$14.1B – $15.45B/yr** (IMARC / Precedence Research)
 - **Our Revenue Opportunity:** Capturing just **1%–10% of the value created by a 1% efficiency gain** (`$485M/yr` in savings) represents a **$4.85M – $48.5M ARR** wedge—or **$5M–$20M ARR** from just 20 hyperscale/ODM customers at `$250k–$1M/yr` enterprise licensing.
-- **Real Hardware Artifacts:** Renders live 3D KiCad `.glb` assemblies (`t123yh/atx48`, 115 parts, up to 516 traces & 184 vias) and Texas Instruments `PMP23340` (1.1kW 48V-to-12V GaN) 2D Gerber layouts.
 
 ---
 
@@ -37,20 +36,20 @@
 1. **(a) Spec & Seed Intake (`src/power_pcb/benchmarks.py`):** Supplies `PowerSpec` targets and non-regression holdout anchors.
 2. **(b) Exploration & Buffer (`src/evolft/engine.py`, `advisor.py`, `buffer.py`):** Frontier retries with `verify()` feedback while Local Champion samples rollouts into GRPO + SFT pools.
 3. **(c) Fine-Tuning & LoRA Soup (`src/evolft/trainer/`, `evaluator.py`):** Runs SFT bridge + GRPO/DPO and tests LoRA blends (`1.0, 0.5, 0.25`) against the Tier 1 Holdout Gate.
-4. **(d) Verification Cascade (`src/power_pcb/`):** Executes DRC + SPICE/ODE simulation and exports `.kicad_pcb`, `.svg`, and `.glb` artifacts.
+4. **(d) Verification Cascade (`src/power_pcb/`):** Executes DRC + SPICE/ODE simulation and exports `.kicad_pcb` and `.svg` artifacts.
 5. **(e) Sealed One-Shot Evaluation (`src/power_pcb/one_shot/`):** Seals held-back specs, searches designs, scores model answers, and renders the report. `scripts/` holds thin CLI and Modal entry points.
 
 ---
 
 ## 5. Quickstart
 
-### Interactive 3D PCB Demo & Architecture UI
+### PCB Demo & Architecture UI
 The demo shows five hand-made example designs scored by the simulator. It does not show training results.
 ```bash
 # Terminal 1 — FastAPI Backend (:8000)
 uv run --extra demo uvicorn backend.pcb_server:app --host 127.0.0.1 --port 8000
 
-# Terminal 2 — React + Three.js Frontend (:5173)
+# Terminal 2 — React Frontend (:5173)
 cd frontend && npm install && npm run dev -- --port 5173
 ```
 Open **`http://127.0.0.1:5173/`**.

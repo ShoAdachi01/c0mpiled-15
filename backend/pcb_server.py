@@ -9,14 +9,10 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from backend.gerber_parser import build_ti_pmp23340_svg
-from backend.kicad_parser import parse_kicad_pcb
 from power_pcb.task import PowerPcbTask
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 SNAPSHOT_DIR = ROOT_DIR / "runs" / "pcb_demo"
-DC_PCB_PATH = ROOT_DIR / "runs" / "dc_pcb" / "atx48.kicad_pcb"
-TI_GERBER_DIR = ROOT_DIR / "runs" / "dc_pcb" / "pmp23340" / "Gerber_NCdrills_IPC"
 SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(title="evolft · PowerPCB Evolution Demo", version="0.1.0")
@@ -42,17 +38,6 @@ def evaluate_all() -> dict[str, Any]:
     spec = problem.metadata["power_spec"]
     p_out_w = spec["vout_target_v"] * spec["i_load_a"]
 
-    dc_board = parse_kicad_pcb(DC_PCB_PATH) if DC_PCB_PATH.exists() else None
-
-    # Pre-generate 5 progressive TI PMP23340 SVGs
-    stage_svgs: dict[int, str] = {}
-    if TI_GERBER_DIR.exists():
-        for st in range(5):
-            svg_file = SNAPSHOT_DIR / f"pmp23340_gen{st}.svg"
-            svg_txt, _, _ = build_ti_pmp23340_svg(TI_GERBER_DIR, st, st == 4, 1.5 - st * 0.22)
-            svg_file.write_text(svg_txt)
-            stage_svgs[st] = f"/snapshots/{svg_file.name}"
-
     results = []
     for stage, item in enumerate(GENERATIONS):
         design = item["design"]
@@ -61,8 +46,8 @@ def evaluate_all() -> dict[str, Any]:
         )
         geom = res.details.get("geometry", {})
         sim = res.details.get("sim", {})
-        glb_path = SNAPSHOT_DIR / f"atx48_s{stage}.glb"
-        glb_url = f"/snapshots/{glb_path.name}" if glb_path.exists() else "/snapshots/atx48_kicad.glb"
+        snapshot = res.details.get("pcb_snapshot_svg")
+        svg_url = f"/snapshots/{Path(snapshot).name}" if snapshot else ""
         results.append(
             {
                 "gen": stage,
@@ -72,8 +57,7 @@ def evaluate_all() -> dict[str, Any]:
                 "passed": res.passed,
                 "score": round(res.score, 4),
                 "reason": res.reason,
-                "glb_url": glb_url,
-                "svg_url": stage_svgs.get(stage, ""),
+                "svg_url": svg_url,
                 "board_mm": f"{design['board_w_mm']:.0f} × {design['board_h_mm']:.0f} mm",
                 "efficiency_pct": round(float(sim.get("efficiency", 0.0)) * 100, 2),
                 "loss_w": round(float(sim.get("losses", {}).get("total_w", 0.0)), 3),
@@ -94,7 +78,6 @@ def evaluate_all() -> dict[str, Any]:
             "i_load_a": spec["i_load_a"],
             "p_out_w": p_out_w,
         },
-        "dc_board": dc_board,
         "generations": results,
     }
 

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pause, Play, Zap } from 'lucide-react';
-import { PcbViewer3D, type DcBoardData, type PcbDesignData } from './PcbViewer3D';
 import { ArchitectureDiagram } from './ArchitectureDiagram';
 
 interface PcbGeneration {
@@ -11,7 +10,6 @@ interface PcbGeneration {
   passed: boolean;
   score: number;
   reason: string;
-  glb_url: string;
   svg_url: string;
   board_mm: string;
   efficiency_pct: number;
@@ -21,7 +19,7 @@ interface PcbGeneration {
   v_sw_peak_v: number;
   transient_drop_mv: number;
   drc_violations: number;
-  design: PcbDesignData;
+  design: Record<string, unknown>;
 }
 
 interface EvolutionResponse {
@@ -32,7 +30,6 @@ interface EvolutionResponse {
     i_load_a: number;
     p_out_w: number;
   };
-  dc_board: DcBoardData | null;
   generations: PcbGeneration[];
 }
 
@@ -91,7 +88,6 @@ function Stat({
 export default function App() {
   const [data, setData] = useState<EvolutionResponse | null>(null);
   const [tab, setTab] = useState<'pcb' | 'arch'>('pcb');
-  const [viewMode, setViewMode] = useState<'3d' | '2d'>('3d');
   const [genIdx, setGenIdx] = useState(0);
   const [playing, setPlaying] = useState(true); // Continuous loop on load
 
@@ -156,7 +152,7 @@ export default function App() {
           <nav className="flex items-center gap-4 h-full">
             {(
               [
-                ['pcb', '3D PCB Designs'],
+                ['pcb', 'PCB Designs'],
                 ['arch', 'Architecture'],
               ] as const
             ).map(([id, label]) => (
@@ -193,7 +189,7 @@ export default function App() {
         </main>
       ) : (
         <main className="flex-1 lg:min-h-0 grid grid-cols-1 lg:grid-cols-[62%_38%]">
-          {/* Left: 3D PCB + design scrubber */}
+          {/* Left: PCB layout + design scrubber */}
           <section className="p-4 flex flex-col gap-2 min-h-[540px] lg:min-h-0">
             <div className="flex items-center justify-between gap-2 flex-wrap shrink-0">
               <div className="flex flex-wrap gap-1">
@@ -216,36 +212,12 @@ export default function App() {
                   );
                 })}
               </div>
-
-              <div className="flex bg-panel p-0.5 rounded-[2px] border border-line">
-                {(['3d', '2d'] as const).map((m) => (
-                  <button
-                    key={m}
-                    onClick={() => setViewMode(m)}
-                    className={`px-2 py-1 rounded-[2px] text-[11px] font-mono-tech cursor-pointer transition-[background-color,color] duration-[150ms] ease-[cubic-bezier(0.23,1,0.32,1)] ${
-                      viewMode === m ? 'bg-ink text-white' : 'text-muted hover:text-ink'
-                    }`}
-                  >
-                    {m === '3d' ? '3D PCB' : '2D CAD'}
-                  </button>
-                ))}
-              </div>
             </div>
 
             <div className="flex-1 min-h-0 flex flex-col">
-              {viewMode === '3d' ? (
-                <PcbViewer3D
-                  glbUrl={cur.glb_url}
-                  dcBoard={data.dc_board}
-                  passed={cur.passed}
-                  lossW={cur.loss_w}
-                  progress={data.generations.length > 1 ? genIdx / (data.generations.length - 1) : 1}
-                />
-              ) : (
-                <div className="flex-1 bg-panel border border-line rounded-[2px] p-4 flex items-center justify-center min-h-[420px]">
-                  <img src={cur.svg_url} alt={cur.title} className="w-full max-h-[450px] object-contain" />
-                </div>
-              )}
+              <div className="flex-1 bg-panel border border-line rounded-[2px] p-4 flex items-center justify-center min-h-[420px]">
+                <img src={cur.svg_url} alt={cur.title} className="w-full max-h-[560px] object-contain" />
+              </div>
             </div>
 
             {/* Design scrubber */}

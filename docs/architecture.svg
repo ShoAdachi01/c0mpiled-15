@@ -128,8 +128,8 @@
   <line x1="983" y1="374" x2="983" y2="384" stroke="#1f2937" stroke-width="1.2" marker-end="url(#arrow)" />
 
   <rect x="884" y="386" width="198" height="52" rx="6" fill="#ffedd5" stroke="#fb923c" />
-  <text x="983" y="408" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">3D PCB + Cost Output</text>
-  <text x="983" y="424" text-anchor="middle" font-size="10" fill="#374151">GLB · SVG · .kicad_pcb · $/yr</text>
+  <text x="983" y="408" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">PCB Layout Output</text>
+  <text x="983" y="424" text-anchor="middle" font-size="10" fill="#374151">SVG · .kicad_pcb</text>
 
   <path d="M 808 311 L 848 311 L 848 68 L 880 68" fill="none" stroke="#1f2937" stroke-width="1.2" marker-end="url(#arrow)" />
 
@@ -151,7 +151,7 @@
 
   <rect x="676" y="512" width="194" height="70" rx="6" fill="#fef3c7" stroke="#f59e0b" />
   <text x="773" y="542" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Artifact Studio</text>
-  <text x="773" y="560" text-anchor="middle" font-size="10" fill="#374151">3D PCB · SVG · KiCad</text>
+  <text x="773" y="560" text-anchor="middle" font-size="10" fill="#374151">SVG · KiCad</text>
 
   <rect x="890" y="512" width="194" height="70" rx="6" fill="#dbeafe" stroke="#60a5fa" />
   <text x="987" y="542" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Colab / Modal GPU</text>
