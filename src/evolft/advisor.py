@@ -179,6 +179,7 @@ class OpenAICompatAdvisor(_PromptAdvisor):
     def __init__(
         self, base_url: str, model: str, api_key: str | None = None, *,
         timeout: float = 90.0, api_mode: Literal["auto", "responses", "chat"] = "auto",
+        openrouter_distillation_provider: str | None = None,
     ) -> None:
         base_url = base_url.rstrip("/")
         self._uses_responses = api_mode == "responses" or (
@@ -188,6 +189,7 @@ class OpenAICompatAdvisor(_PromptAdvisor):
         self.model = model
         self.api_key = api_key or os.environ.get("OPENAI_API_KEY")
         self.timeout = timeout
+        self.openrouter_distillation_provider = openrouter_distillation_provider
 
     def _post(self, body: dict[str, Any]) -> Any:
         headers = {"Content-Type": "application/json"}
@@ -209,7 +211,14 @@ class OpenAICompatAdvisor(_PromptAdvisor):
         return json.loads(raw_payload)
 
     def _chat(self, messages: list[dict[str, str]]) -> str:
-        payload = self._post({"model": self.model, "messages": messages})
+        body: dict[str, Any] = {"model": self.model, "messages": messages}
+        if self.openrouter_distillation_provider:
+            body["provider"] = {
+                "only": [self.openrouter_distillation_provider],
+                "allow_fallbacks": False,
+                "enforce_distillable_text": True,
+            }
+        payload = self._post(body)
         completion = payload["choices"][0]["message"]["content"]
         if not isinstance(completion, str) or not completion.strip():
             raise ValueError("No completion text")
@@ -331,4 +340,5 @@ def build_advisor(config: RunConfig) -> Advisor:
         raise ValueError("--frontier-base-url and --frontier-model must be set together")
     return OpenAICompatAdvisor(
         base_url, config.frontier_model, config.frontier_api_key,
+        openrouter_distillation_provider=config.openrouter_distillation_provider,
     )

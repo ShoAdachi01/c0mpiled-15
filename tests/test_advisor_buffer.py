@@ -8,10 +8,10 @@ from urllib.error import HTTPError, URLError
 
 import pytest
 
-from evolft.advisor import OpenAICompatAdvisor
+from evolft.advisor import OpenAICompatAdvisor, build_advisor
 from evolft.buffer import TrainingBuffer
 from evolft.tasks.json_extract import JsonExtractTask
-from evolft.types import Problem, RolloutRecord, VerifyResult
+from evolft.types import Problem, RolloutRecord, RunConfig, VerifyResult
 from power_pcb.benchmarks import resolve_spec
 from power_pcb.task import PowerPcbTask
 
@@ -83,6 +83,26 @@ def test_frontier_request_errors_raise(monkeypatch, status, reason, match) -> No
         advisor.propose_problems(task, seeds, {}, [], 2, random.Random(5))
     result = VerifyResult(False, 0.1, "wrong")
     assert advisor.judge(task, seeds[0], "", result) == (False, 0.1, "wrong")
+
+
+def test_openrouter_distillation_routing_survives_config_round_trip(monkeypatch) -> None:
+    config = RunConfig(
+        frontier_base_url="https://openrouter.ai/api/v1",
+        frontier_model="deepseek/deepseek-v4.1-flash-1017",
+        openrouter_distillation_provider="deepseek",
+    )
+
+    def open_request(request, *, timeout):
+        assert json.loads(request.data)["provider"] == {
+            "only": ["deepseek"],
+            "allow_fallbacks": False,
+            "enforce_distillable_text": True,
+        }
+        return BytesIO(b'{"choices":[{"message":{"content":"OK"}}]}')
+
+    monkeypatch.setattr("evolft.advisor.urlopen", open_request)
+    advisor = build_advisor(RunConfig.from_dict(config.to_dict()))
+    advisor.preflight_check()
 
 
 def test_retry_cap_and_proposal_fallback(monkeypatch) -> None:

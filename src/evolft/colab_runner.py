@@ -82,6 +82,7 @@ def run_on_colab(
     high_mem: bool = False,
     session_name: str | None = None,
     keep_vm: bool = False,
+    allow_gpu_fallback: bool = True,
 ) -> Path:
     """Provision a Colab GPU VM, run ContinuousFTLoop remotely, download artifacts, and stop VM."""
     if shutil.which("colab") is None:
@@ -105,6 +106,7 @@ def run_on_colab(
         relative = Path(task_path).resolve().relative_to(root)
         remote_config.task = f"/content/evolft/{relative.as_posix()}:{task_attr}"
     remote_payload = remote_config.to_dict()
+    is_power_pcb = "power_pcb" in remote_config.task
     if config.frontier_base_url:
         key = config.frontier_api_key or os.environ.get("OPENAI_API_KEY")
         if key:
@@ -139,7 +141,7 @@ run(["nvidia-smi"])
 if shutil.which("ngspice") is None and shutil.which("apt-get") is not None:
     subprocess.run(["apt-get", "-qq", "update"], check=False)
     subprocess.run(["apt-get", "-qq", "install", "-y", "ngspice"], check=False)
-if "power_pcb" in {remote_config.task!r} and shutil.which("ngspice") is None:
+if {is_power_pcb!r} and shutil.which("ngspice") is None:
     raise RuntimeError("Colab power_pcb runs require ngspice on PATH. The bootstrap could not find it.")
 os.makedirs("/content/evolft", exist_ok=True)
 run(["tar", "-xzf", "/content/evolft_src.tar.gz", "-C", "/content/evolft"])
@@ -183,9 +185,8 @@ print(f"[colab-package] Packed {{out_tar}} ({{os.path.getsize(out_tar)}} bytes)"
         try:
             requested = (gpu or "A100").upper()
             fallback_order = [requested]
-            for cand in ("A100", "L4", "T4"):
-                if requested != "CPU" and cand not in fallback_order:
-                    fallback_order.append(cand)
+            if allow_gpu_fallback and requested != "CPU":
+                fallback_order.extend(gpu for gpu in ("A100", "L4", "T4") if gpu != requested)
 
             last_err = ""
             for idx_gpu, cand_gpu in enumerate(fallback_order):
@@ -203,7 +204,8 @@ print(f"[colab-package] Packed {{out_tar}} ({{os.path.getsize(out_tar)}} bytes)"
                     session_created = True
                     break
                 last_err = res.stderr or res.stdout or f"exit={res.returncode}"
-                print(f"[evolft] GPU '{cand_gpu}' unavailable ({last_err.strip()}); trying next fallback...")
+                if idx_gpu + 1 < len(fallback_order):
+                    print(f"[evolft] GPU '{cand_gpu}' unavailable ({last_err.strip()}); trying next fallback...")
 
             if not session_created:
                 raise RuntimeError(
@@ -225,6 +227,7 @@ print(f"[colab-package] Packed {{out_tar}} ({{os.path.getsize(out_tar)}} bytes)"
             snapshot_dir = os.environ.get(
                 "POWER_PCB_SNAPSHOT_DIR", f"{remote_config.run_dir}/pcb_snapshots"
             )
+            backend_args = ["--env", "POWER_PCB_BACKEND=ngspice"] if is_power_pcb else []
             _run_colab_cmd(
                 [
                     "exec",
@@ -236,6 +239,7 @@ print(f"[colab-package] Packed {{out_tar}} ({{os.path.getsize(out_tar)}} bytes)"
                     "EVOLFT_CONFIG_PATH=/content/evolft_run_config.json",
                     "--env",
                     f"POWER_PCB_SNAPSHOT_DIR={snapshot_dir}",
+                    *backend_args,
                     "-f",
                     str(entrypoint),
                 ],

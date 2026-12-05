@@ -188,6 +188,7 @@ class RunConfig:
 
     frontier_base_url: str | None = None
     frontier_model: str | None = None
+    openrouter_distillation_provider: str | None = None
     frontier_api_key: str | None = field(default=None, repr=False)
     frontier_retries: int = 2
     enable_frontier_judge: bool = False
@@ -212,6 +213,12 @@ class RunConfig:
                 raise ValueError(f"{name} must be positive")
         if self.frontier_retries < 0:
             raise ValueError("frontier_retries must be nonnegative")
+        if self.openrouter_distillation_provider is not None and (
+            not self.openrouter_distillation_provider.strip()
+            or (self.frontier_base_url or "").rstrip("/") != "https://openrouter.ai/api/v1"
+            or not self.frontier_model
+        ):
+            raise ValueError("OpenRouter distillation routing requires a provider, model, and OpenRouter base URL")
         for name in ("replay_ratio", "sft_score_margin"):
             if not 0 <= getattr(self, name) <= 1:
                 raise ValueError(f"{name} must be between 0 and 1")
