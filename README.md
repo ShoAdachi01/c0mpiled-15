@@ -17,11 +17,15 @@
 
 ---
 
-## 3. Impact & Market (TAM)
-- **Verified Efficiency Gain:** On the `12V → 5V @ 3A` (`15 W`) buck benchmark, optimization across 240 iterations raises efficiency from **`90.99%` (`1.48 W` loss, `FAIL`)** to **`96.11%` (`0.60 W` loss, `PASS`)**—cutting wasted heat by **59%**.
-- **Fleet Cost Savings:** Saving `0.87 W` per board across **10,000 units** running 24/7 at `$0.15/kWh` saves **`~76,212 kWh/yr` (`$11,432/yr`)** in direct electricity alone (excluding data-center cooling).
-- **Market & TAM:** Built for **hyperscale AI data-center power shelves, server ODMs, and industrial/robotics power electronics**—where millions of DC–DC modules ship annually and every 1% efficiency gain compounds into megawatts and millions of dollars saved.
-- **Real Hardware Artifacts:** Demonstrates live 3D KiCad `.glb` assemblies (`t123yh/atx48`, 115 parts, 516 traces, 184 vias) and Texas Instruments `PMP23340` (1.1kW 48V-to-12V GaN) 2D Gerber layouts.
+## 3. Impact, Market & TAM
+- **Global Data-Center Electricity Problem (IEA):** Global data centers consumed **~415 TWh in 2024** and **~485 TWh in 2025** (+17% YoY), projected to reach **~945–1,000 TWh by 2030** due to AI workloads. At `$0.10–$0.15/kWh`, that is **$48.5B–$72.7B/yr** in global data-center electricity spend today.
+- **What Just 1% Optimization Saves:** Improving power-delivery efficiency by **just 1%** globally saves **~4.85 TWh/yr** (**$485M–$727M/yr** in direct electricity, excluding cooling), growing to **~9.45 TWh/yr ($945M–$1.4B/yr)** by 2030.
+- **Hardware TAM (2026):**
+  - **Data-Center Power Infrastructure:** **$25.8B – $38.8B/yr** (Grand View Research / MarketsandMarkets)
+  - **Global DC–DC Converter Market:** **$14.1B – $15.45B/yr** (IMARC / Precedence Research)
+- **Our Revenue Opportunity:** Capturing just **1%–10% of the value created by a 1% efficiency gain** (`$485M/yr` in savings) represents a **$4.85M – $48.5M ARR** wedge—or **$5M–$20M ARR** from just 20 hyperscale/ODM customers at `$250k–$1M/yr` enterprise licensing.
+- **Verified Benchmark Result:** On our `12V → 5V @ 3A` (`15 W`) buck benchmark (`seed_l1_12v_5v_3a`), 240 iterations lift efficiency from **`90.99%` (`1.48 W` loss, `FAIL`)** to **`96.11%` (`0.60 W` loss, `PASS`)**—cutting wasted heat by **59%** and saving **`~76,212 kWh/yr` (`$11,432/yr`)** per 10,000 units at `$0.15/kWh`.
+- **Real Hardware Artifacts:** Renders live 3D KiCad `.glb` assemblies (`t123yh/atx48`, 115 parts, up to 516 traces & 184 vias) and Texas Instruments `PMP23340` (1.1kW 48V-to-12V GaN) 2D Gerber layouts.
 
 ---
 
