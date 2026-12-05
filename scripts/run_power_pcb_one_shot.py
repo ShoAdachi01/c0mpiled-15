@@ -88,8 +88,12 @@ class Run:
         else:
             start = time.time()
             end = start + minutes * 60
-            self.window = {"run_id": run_id, "started": utc(start),
-                           "launch_cutoff": utc(end - 180), "report_deadline": utc(end)}
+            self.window = {
+                "run_id": run_id,
+                "started": utc(start),
+                "launch_cutoff": utc(end - 180),
+                "report_deadline": utc(end),
+            }
             write_json(self.window_path, self.window)
         self.cutoff = datetime.fromisoformat(self.window["launch_cutoff"]).timestamp()
         self.deadline = datetime.fromisoformat(self.window["report_deadline"]).timestamp()
@@ -115,9 +119,18 @@ class Run:
             except Exception as exc:
                 # An observer-side network error cannot justify a second generation.
                 if type(exc).__module__.startswith(("grpc", "httpx", "aiohttp")) or type(exc).__name__ in {
-                    "ConnectionError", "DeadlineExceeded", "ServiceUnavailable", "InternalFailure",
-                    "ClientClosed", "InternalError", "GRPCError", "StreamTerminatedError",
-                    "ServiceError", "OutputExpiredError", "AuthError", "PermissionDeniedError",
+                    "ConnectionError",
+                    "DeadlineExceeded",
+                    "ServiceUnavailable",
+                    "InternalFailure",
+                    "ClientClosed",
+                    "InternalError",
+                    "GRPCError",
+                    "StreamTerminatedError",
+                    "ServiceError",
+                    "OutputExpiredError",
+                    "AuthError",
+                    "PermissionDeniedError",
                 }:
                     return row
                 return row | {"status": "failed", "error": f"{type(exc).__name__}: {exc}"}
@@ -136,9 +149,15 @@ class Run:
         now = time.time()
         if force or notice != self.last_report or now - self.announced >= 120:
             submitted = {row["key"] for row in records}
-            snapshot = {"run_id": self.run_id, "phase": phase, "calls": counts, "updated_at": utc(now),
-                        "unsubmitted": sorted(set(self.plan) - submitted),
-                        "started": self.window["started"], "report_deadline": self.window["report_deadline"]}
+            snapshot = {
+                "run_id": self.run_id,
+                "phase": phase,
+                "calls": counts,
+                "updated_at": utc(now),
+                "unsubmitted": sorted(set(self.plan) - submitted),
+                "started": self.window["started"],
+                "report_deadline": self.window["report_deadline"],
+            }
             write_json(self.root / "run-status.json", snapshot)
             print(json.dumps(snapshot, ensure_ascii=False), flush=True)
             self.announced = now
@@ -149,21 +168,31 @@ class Run:
             return
         attempt = f"{job.key}-{uuid4().hex[:12]}"
         receipt = self.receipts / f"{attempt}.json"
-        issued = {"attempt_id": attempt, "job": asdict(job), "key": job.key,
-                  "queued_at": utc(time.time()), "app_id": self.app.app_id}
+        issued = {
+            "attempt_id": attempt,
+            "job": asdict(job),
+            "key": job.key,
+            "queued_at": utc(time.time()),
+            "app_id": self.app.app_id,
+        }
         function, args = self.make_call(
-            self.run_id, job.mode, str(self.root), int(self.deadline - 30),
-            shard=job.shard, adapter=job.adapter, digest=job.digest,
+            self.run_id,
+            job.mode,
+            str(self.root),
+            int(self.deadline - 30),
+            shard=job.shard,
+            adapter=job.adapter,
+            digest=job.digest,
             selection=str(self.root / "adapter-selection.json"),
-            dataset=str(self.root / "sft-training.jsonl"), attempt_id=attempt,
+            dataset=str(self.root / "sft-training.jsonl"),
+            attempt_id=attempt,
         )
         write_json(receipt, issued | {"status": "submitting"})
         try:
             call = function.spawn(*args)
         except Exception as exc:
             # Spawn can fail after acceptance. Preserve the receipt and never blindly relaunch.
-            write_json(receipt, issued | {"status": "submission_unconfirmed",
-                                         "error": f"{type(exc).__name__}: {exc}"})
+            write_json(receipt, issued | {"status": "submission_unconfirmed", "error": f"{type(exc).__name__}: {exc}"})
             return
         self.remote_calls[call.object_id] = call
         write_json(receipt, issued | {"status": "submitted", "call_id": call.object_id})
@@ -178,8 +207,10 @@ class Run:
             for job in jobs:
                 attempts = [row for row in rows if row["key"] == job.key]
                 if not attempts or (
-                    v2_retry and job.mode in {"dev", "base-final", "sft-final", "frontier-final"}
-                    and len(attempts) == 1 and attempts[0]["status"] in RETRYABLE
+                    v2_retry
+                    and job.mode in {"dev", "base-final", "sft-final", "frontier-final"}
+                    and len(attempts) == 1
+                    and attempts[0]["status"] in RETRYABLE
                 ):
                     self.submit(job)
             rows = [row for row in self.records() if row["key"] in keys]
@@ -224,15 +255,20 @@ class Run:
         usage = usage or b""
         api_rows = [json.loads(line) for line in usage.splitlines()]
         charges = sum((Decimal(row["cost_usd"]) for row in api_rows if "cost_usd" in row), Decimal(0))
-        unresolved = ({row["call"] for row in api_rows if "reserved_usd" in row}
-                      - {row["call"] for row in api_rows if "cost_usd" in row})
+        unresolved = {row["call"] for row in api_rows if "reserved_usd" in row} - {
+            row["call"] for row in api_rows if "cost_usd" in row
+        }
         local = resource.getrusage(resource.RUSAGE_CHILDREN)
-        report = {"wall_seconds": round(time.time() - datetime.fromisoformat(self.window["started"]).timestamp(), 3),
-                  "measured_resources": seconds, "attempts_without_terminal_measurement": unmeasured,
-                  "local_child_cpu_seconds_this_coordinator": round(local.ru_utime + local.ru_stime, 3),
-                  "attempts": workers, "openrouter_response_charges_usd": str(charges) if usage_available else None,
-                  "openrouter_unreconciled_requests": len(unresolved) if usage_available else None,
-                  "modal_billing": read_json(billing) if billing else None}
+        report = {
+            "wall_seconds": round(time.time() - datetime.fromisoformat(self.window["started"]).timestamp(), 3),
+            "measured_resources": seconds,
+            "attempts_without_terminal_measurement": unmeasured,
+            "local_child_cpu_seconds_this_coordinator": round(local.ru_utime + local.ru_stime, 3),
+            "attempts": workers,
+            "openrouter_response_charges_usd": str(charges) if usage_available else None,
+            "openrouter_unreconciled_requests": len(unresolved) if usage_available else None,
+            "modal_billing": read_json(billing) if billing else None,
+        }
         write_json(self.root / "resource-summary.json", report)
         return report
 
@@ -249,11 +285,25 @@ def prepare_training(root: Path, training_roots: list[Path]) -> dict:
     target = root / "train-placement"
     if not (target / "search-completed.json").exists():
         staging = root / f".train-placement-{uuid4().hex}"
-        subprocess.run([
-            sys.executable, str(REPO / "scripts/power_pcb_find_designs.py"),
-            "--phase", "placement", "--protocol", str(root), "--out", str(staging),
-            "--attempts", "400", "--seconds", "8",
-        ], cwd=REPO, check=True, timeout=180)
+        subprocess.run(
+            [
+                sys.executable,
+                str(REPO / "scripts/power_pcb_find_designs.py"),
+                "--phase",
+                "placement",
+                "--protocol",
+                str(root),
+                "--out",
+                str(staging),
+                "--attempts",
+                "400",
+                "--seconds",
+                "8",
+            ],
+            cwd=REPO,
+            check=True,
+            timeout=180,
+        )
         write_json(staging / "search-completed.json", {"completed_at": utc(time.time())})
         staging.rename(target)
     return results.prepare(root, restrict_to_recorded=True, training_roots=tuple(training_roots))
@@ -261,9 +311,13 @@ def prepare_training(root: Path, training_roots: list[Path]) -> dict:
 
 def snapshot_sources(root: Path, manifest: dict) -> None:
     destination = root / "verifier-source"
-    hashes = manifest["source_sha256"] | manifest["verifier_sha256"] | {
-        "src/power_pcb/one_shot/protocol.py": manifest["protocol_sha256"],
-    }
+    hashes = (
+        manifest["source_sha256"]
+        | manifest["verifier_sha256"]
+        | {
+            "src/power_pcb/one_shot/protocol.py": manifest["protocol_sha256"],
+        }
+    )
     for name, digest in hashes.items():
         path = destination / name
         if path.exists():
@@ -278,8 +332,9 @@ def snapshot_sources(root: Path, manifest: dict) -> None:
 
 def report_final(root: Path, run_id: str) -> dict:
     summary = results.final(root, run_id)
-    print(json.dumps({"run_id": run_id, "models": summary["models"],
-                      "paired_gemma": summary["paired_gemma"]}), flush=True)
+    print(
+        json.dumps({"run_id": run_id, "models": summary["models"], "paired_gemma": summary["paired_gemma"]}), flush=True
+    )
     return summary
 
 
@@ -305,8 +360,7 @@ def run_experiment(run: Run, manifest: dict, training_roots: list[Path]) -> str:
         results.development(root, run_id, "gemma-base")
     dev = []
     for checkpoint in training_record["checkpoints"]:
-        dev.extend(Job("dev", shard, checkpoint["name"], checkpoint["adapter_digest"])
-                   for shard in dev_shards)
+        dev.extend(Job("dev", shard, checkpoint["name"], checkpoint["adapter_digest"]) for shard in dev_shards)
     run.jobs(dev, "adapter_development", v2_retry=True)
     for checkpoint in training_record["checkpoints"]:
         results.development(root, run_id, checkpoint["name"])
@@ -317,13 +371,29 @@ def run_experiment(run: Run, manifest: dict, training_roots: list[Path]) -> str:
             return "adapter_selection_incomplete"
         raise
     with ThreadPoolExecutor(max_workers=1) as pool:
-        ablation = pool.submit(subprocess.run, [
-            sys.executable, str(REPO / "scripts/power_pcb_placement_ablation.py"),
-            "--root", str(root), "--model", choice["adapter"], "--attempts", "150", "--seconds", "3",
-        ], cwd=REPO, timeout=max(1, run.deadline - time.time()))
+        ablation = pool.submit(
+            subprocess.run,
+            [
+                sys.executable,
+                str(REPO / "scripts/power_pcb_placement_ablation.py"),
+                "--root",
+                str(root),
+                "--model",
+                choice["adapter"],
+                "--attempts",
+                "150",
+                "--seconds",
+                "3",
+            ],
+            cwd=REPO,
+            timeout=max(1, run.deadline - time.time()),
+        )
         shards = range(len(manifest["final_shards"]))
-        finals = [Job("frontier-final"), *(Job("base-final", index) for index in shards),
-                  *(Job("sft-final", index, choice["adapter"], choice["digest"]) for index in shards)]
+        finals = [
+            Job("frontier-final"),
+            *(Job("base-final", index) for index in shards),
+            *(Job("sft-final", index, choice["adapter"], choice["digest"]) for index in shards),
+        ]
         run.jobs(finals, "sealed_final_inference", v2_retry=True)
         summary = report_final(root, run_id)
         try:
@@ -358,6 +428,7 @@ def main() -> None:
 
     import modal
     from modal_power_pcb_one_shot import app, make_call, secrets
+
     if not secrets:
         parser.error("Configure the OpenRouter Modal Secret or set OPENROUTER_API_KEY in the launch environment")
 

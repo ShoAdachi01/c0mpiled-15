@@ -70,9 +70,7 @@ def main() -> None:
     }
 
     for label, payload in (("gen0_naive", gen0_naive), ("genN_evolved", gen_n_evolved)):
-        result = task.verify(
-            problem.prompt, json.dumps(payload), {**problem.metadata, "snapshot_tag": label}
-        )
+        result = task.verify(problem.prompt, json.dumps(payload), {**problem.metadata, "snapshot_tag": label})
         geometry = result.details.get("geometry", {})
         sim = result.details.get("sim", {})
         svg_path = result.details.get("pcb_snapshot_svg", "no snapshot")

@@ -26,7 +26,12 @@ from power_pcb.scoring import evaluate_design
 
 
 def place_model_circuit(
-    spec: PowerSpec, completion: str | None, *, seed: int, attempts: int, seconds: float,
+    spec: PowerSpec,
+    completion: str | None,
+    *,
+    seed: int,
+    attempts: int,
+    seconds: float,
 ) -> tuple[dict, str | None]:
     """Search positions while keeping the model's chosen circuit and board fixed."""
     started = time.monotonic()
@@ -58,8 +63,11 @@ def place_model_circuit(
         if result.passed:
             break
 
-    return {"attempted": attempted, "reason": best[1].reason if best else "no_placement",
-            "seconds": time.monotonic() - started}, best[2] if best else None
+    return {
+        "attempted": attempted,
+        "reason": best[1].reason if best else "no_placement",
+        "seconds": time.monotonic() - started,
+    }, best[2] if best else None
 
 
 def compare_case(spec: PowerSpec, original: str | None, target: Path, seed: int, attempts: int, seconds: float) -> dict:
@@ -96,8 +104,12 @@ def run(root: Path, model: str, *, attempts: int, seconds: float, workers: int, 
         answers[spec.spec_id] = answer.read_text() if answer.is_file() else None
     inputs_hash = sha256(json.dumps(answers, ensure_ascii=False).encode()).hexdigest()
     identity = {
-        "model": model, "seed": seed, "solver_attempt_cap_per_case": attempts, "solver_second_cap_per_case": seconds,
-        "manifest_sha256": sha256((root / "manifest.json").read_bytes()).hexdigest(), "answers_sha256": inputs_hash,
+        "model": model,
+        "seed": seed,
+        "solver_attempt_cap_per_case": attempts,
+        "solver_second_cap_per_case": seconds,
+        "manifest_sha256": sha256((root / "manifest.json").read_bytes()).hexdigest(),
+        "answers_sha256": inputs_hash,
     }
     target = root / "placement-ablation" / model
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -122,7 +134,9 @@ def run(root: Path, model: str, *, attempts: int, seconds: float, workers: int, 
         stage = Path(sandbox) / "report"
         stage.mkdir()
         with ProcessPoolExecutor(max_workers=workers) as pool:
-            jobs = [pool.submit(compare_case, spec, answers[spec.spec_id], stage, seed, attempts, seconds) for spec in specs]
+            jobs = [
+                pool.submit(compare_case, spec, answers[spec.spec_id], stage, seed, attempts, seconds) for spec in specs
+            ]
             cases = [job.result() for job in jobs]
         result = identity | {
             "development_arms": {label: summarize([case[label] for case in cases]) for label in cases[0]},
@@ -145,7 +159,9 @@ def main() -> None:
     parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--seed", type=int, default=2026120531)
     args = parser.parse_args()
-    result = run(args.root, args.model, attempts=args.attempts, seconds=args.seconds, workers=args.workers, seed=args.seed)
+    result = run(
+        args.root, args.model, attempts=args.attempts, seconds=args.seconds, workers=args.workers, seed=args.seed
+    )
     print(json.dumps({label: arm["stages"] for label, arm in result["development_arms"].items()}, indent=2))
 
 

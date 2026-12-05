@@ -89,8 +89,7 @@ class _ToyAlphaTrainer(BaseTrainer):
         alpha: float,
     ) -> None:
         self.weight = round(
-            (1.0 - float(alpha)) * float(champion_snapshot)
-            + float(alpha) * float(challenger_snapshot),
+            (1.0 - float(alpha)) * float(champion_snapshot) + float(alpha) * float(challenger_snapshot),
             4,
         )
         self.blend_calls.append(self.weight)
@@ -113,9 +112,7 @@ class _ToyAlphaTrainer(BaseTrainer):
         temperature: float = 0.0,
     ) -> list[str]:
         self.batch_calls += 1
-        return super().generate_batch(
-            batch_messages, max_new_tokens=max_new_tokens, temperature=temperature
-        )
+        return super().generate_batch(batch_messages, max_new_tokens=max_new_tokens, temperature=temperature)
 
     def train_generation(
         self,
@@ -147,15 +144,9 @@ def test_filter_informative_rollouts_dapo_zero_variance() -> None:
     ]
     rollouts = [
         # p_all_pass: 4/4 passed with identical 1.0 score -> zero variance -> filtered
-        *[
-            RolloutRecord(problem_id="p_all_pass", genome_id="g1", score=1.0, passed=True)
-            for _ in range(4)
-        ],
+        *[RolloutRecord(problem_id="p_all_pass", genome_id="g1", score=1.0, passed=True) for _ in range(4)],
         # p_all_fail: 0/4 passed with identical 0.0 score -> zero variance -> filtered
-        *[
-            RolloutRecord(problem_id="p_all_fail", genome_id="g1", score=0.0, passed=False)
-            for _ in range(4)
-        ],
+        *[RolloutRecord(problem_id="p_all_fail", genome_id="g1", score=0.0, passed=False) for _ in range(4)],
         # p_mixed: 2 passed, 2 failed -> informative!
         RolloutRecord(problem_id="p_mixed", genome_id="g2", score=1.0, passed=True),
         RolloutRecord(problem_id="p_mixed", genome_id="g2", score=0.2, passed=False),
@@ -530,34 +521,35 @@ def test_unsloth_sft_skips_oversized_json_and_trains_full_completion(
     assert trainer.last_sft_examples == 0
     assert not batches and not optimizer_steps
 
-    assert trainer.train_sft_bridge(
-        task, [oversized, {"prompt": prompt, "completion": fits}], max_steps=1,
-    ) == 1
+    assert (
+        trainer.train_sft_bridge(
+            task,
+            [oversized, {"prompt": prompt, "completion": fits}],
+            max_steps=1,
+        )
+        == 1
+    )
     assert trainer.last_sft_examples == 1
     assert optimizer_steps == [True]
     completion_ids = [ord(char) for char in fits] + [CharacterTokenizer.eos_token_id]
-    assert batches == [(
-        [[ord(char) for char in prompt] + completion_ids],
-        [[1] * cfg.max_seq_length],
-        [[-100] * len(prompt) + completion_ids],
-    )]
+    assert batches == [
+        (
+            [[ord(char) for char in prompt] + completion_ids],
+            [[1] * cfg.max_seq_length],
+            [[-100] * len(prompt) + completion_ids],
+        )
+    ]
 
 
-def test_unsloth_grpo_skips_rl_when_all_rollouts_zero_variance(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    fake_torch = types.SimpleNamespace(
-        cuda=types.SimpleNamespace(is_available=lambda: False)
-    )
+def test_unsloth_grpo_skips_rl_when_all_rollouts_zero_variance(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_torch = types.SimpleNamespace(cuda=types.SimpleNamespace(is_available=lambda: False))
     monkeypatch.setitem(sys.modules, "torch", fake_torch)
 
     cfg = RunConfig(filter_zero_variance=True, enable_sft_bridge=False)
     grpo_trainer = UnslothGRPOTrainer(cfg)
 
     saved_paths: list[Path] = []
-    grpo_trainer.model = types.SimpleNamespace(
-        save_pretrained=lambda p: saved_paths.append(Path(p))
-    )
+    grpo_trainer.model = types.SimpleNamespace(save_pretrained=lambda p: saved_paths.append(Path(p)))
     grpo_trainer.tokenizer = types.SimpleNamespace(save_pretrained=lambda p: None)
 
     probs = [Problem(id="p1", prompt="Prompt 1"), Problem(id="p2", prompt="Prompt 2")]

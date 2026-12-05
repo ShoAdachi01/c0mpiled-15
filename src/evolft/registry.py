@@ -37,8 +37,7 @@ def load_task_spec(spec_ref: str) -> TaskSpec:
     if ":" not in spec_ref:
         available = ", ".join(sorted(_BUILTIN_FACTORIES))
         raise ValueError(
-            f"Unknown task {spec_ref!r}. Built-ins: [{available}]. "
-            "Or pass 'module.path:attr' / 'path/to/task.py:attr'."
+            f"Unknown task {spec_ref!r}. Built-ins: [{available}]. Or pass 'module.path:attr' / 'path/to/task.py:attr'."
         )
 
     target, attr_name = spec_ref.rsplit(":", 1)

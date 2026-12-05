@@ -41,9 +41,7 @@ def evaluate_checkpoint(
 ) -> tuple[MethodPoint, MethodPoint]:
     if adapter is not None:
         weight_files = (
-            ("mock_adapter.json",)
-            if config.trainer == "mock"
-            else ("adapter_model.safetensors", "adapter_model.bin")
+            ("mock_adapter.json",) if config.trainer == "mock" else ("adapter_model.safetensors", "adapter_model.bin")
         )
         if not any((adapter / name).is_file() for name in weight_files):
             raise ValueError(f"No {config.trainer} adapter weights in {adapter}")
@@ -138,10 +136,16 @@ def main() -> None:
             return result
 
         holdout, audit = benchmarks
-        policies.append(("Frontier", "#f59e0b", (
-            evaluate_policy(holdout, solve_frontier, "Frontier", 2),
-            evaluate_policy(audit, solve_frontier, "Frontier", 2),
-        )))
+        policies.append(
+            (
+                "Frontier",
+                "#f59e0b",
+                (
+                    evaluate_policy(holdout, solve_frontier, "Frontier", 2),
+                    evaluate_policy(audit, solve_frontier, "Frontier", 2),
+                ),
+            )
+        )
 
     out_dir = args.out_dir or storage.run_dir / "comparison"
     report = write_comparison_report(

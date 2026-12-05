@@ -14,12 +14,23 @@ from power_pcb.scoring import evaluate_design
 @pytest.fixture
 def design() -> PcbDesign:
     return PcbDesign(
-        topology="sync_buck", f_sw_khz=500, board_w_mm=29, board_h_mm=20,
-        inductor_uh=4.7, c_in_uf=22, c_out_uf=150, c_out_type="mlcc", trace_width_mm=2.4,
+        topology="sync_buck",
+        f_sw_khz=500,
+        board_w_mm=29,
+        board_h_mm=20,
+        inductor_uh=4.7,
+        c_in_uf=22,
+        c_out_uf=150,
+        c_out_type="mlcc",
+        trace_width_mm=2.4,
         placements={
-            "Cin": Placement(5, 7), "Q_hs": Placement(10.5, 6), "Q_ls": Placement(10.5, 11.5),
-            "L1": Placement(18.5, 9), "Cout": Placement(25, 14),
-            "Rsnub": Placement(10.5, 16.5), "Csnub": Placement(14, 16.5),
+            "Cin": Placement(5, 7),
+            "Q_hs": Placement(10.5, 6),
+            "Q_ls": Placement(10.5, 11.5),
+            "L1": Placement(18.5, 9),
+            "Cout": Placement(25, 14),
+            "Rsnub": Placement(10.5, 16.5),
+            "Csnub": Placement(14, 16.5),
         },
         snubber_enabled=True,
     )

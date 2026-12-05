@@ -92,9 +92,13 @@ class CandidateSearch(ContinuousFTLoop):
 
 def make_teacher(limit: Decimal, ledger: Path) -> BudgetedTeacher:
     return BudgetedTeacher(
-        "https://openrouter.ai/api/v1", "deepseek/deepseek-v4.1-flash-1017",
-        os.environ["OPENROUTER_API_KEY"], timeout=45, openrouter_distillation_provider="primeintellect",
-        limit=limit, ledger=ledger,
+        "https://openrouter.ai/api/v1",
+        "deepseek/deepseek-v4.1-flash-1017",
+        os.environ["OPENROUTER_API_KEY"],
+        timeout=45,
+        openrouter_distillation_provider="primeintellect",
+        limit=limit,
+        ledger=ledger,
     )
 
 
@@ -123,11 +127,16 @@ def evaluate(task, trainer, config, trace, run_dir: Path, examples, adapter: str
     protocol = {
         "problem_sets": {name: [problem.to_dict() for problem in problems] for name, problems in sets.items()},
         "system_prompt_sha256": sha256(task.system_prompt.encode()).hexdigest(),
-        "model": MODEL, "revision": os.environ.get("POWER_PCB_MODEL_REVISION") or None,
-        "max_seq_length": config.max_seq_length, "max_new_tokens": config.max_completion_length,
-        "temperature": 0.0, "batch_size": 1, "seed": config.seed,
+        "model": MODEL,
+        "revision": os.environ.get("POWER_PCB_MODEL_REVISION") or None,
+        "max_seq_length": config.max_seq_length,
+        "max_new_tokens": config.max_completion_length,
+        "temperature": 0.0,
+        "batch_size": 1,
+        "seed": config.seed,
         "example_policy": "up to 2 verified search answers, then verified practice answers; truncate examples before cases",
-        "attention": "sdpa", "fast_generation": False,
+        "attention": "sdpa",
+        "fast_generation": False,
         "ngspice": subprocess.check_output(["ngspice", "--version"], text=True).strip(),
     }
     write_json(run_dir / "evaluation_protocol.json", protocol)
@@ -144,8 +153,9 @@ def evaluate(task, trainer, config, trace, run_dir: Path, examples, adapter: str
                 receipt = {"status": "started", "started_at_unix": started, "messages": messages}
                 write_json(case_dir / "receipt.json", receipt)
                 with trace.phase(f"{name}_generation"):
-                    completion, = trainer.generate_batch([messages], max_new_tokens=config.max_completion_length,
-                                                          temperature=0.0)
+                    (completion,) = trainer.generate_batch(
+                        [messages], max_new_tokens=config.max_completion_length, temperature=0.0
+                    )
                     receipt.update(status="generated", completion=completion, generated_at_unix=time.time())
                     write_json(case_dir / "receipt.json", receipt)
                 with trace.phase(f"{name}_scoring"):
@@ -154,7 +164,8 @@ def evaluate(task, trainer, config, trace, run_dir: Path, examples, adapter: str
                     receipt.update(status="scored", finished_at_unix=time.time())
                     write_json(case_dir / "receipt.json", receipt)
                     scores[name] = summarize(rows) | {
-                        "passed": sum(r["passed"] for r in rows), "total": len(problems),
+                        "passed": sum(r["passed"] for r in rows),
+                        "total": len(problems),
                         "unscored": len(problems) - len(rows),
                     }
                     write_json(run_dir / "scores.json", scores)
@@ -162,8 +173,13 @@ def evaluate(task, trainer, config, trace, run_dir: Path, examples, adapter: str
 
 
 def run(
-    run_dir: Path, api_limit: Decimal, training_seconds: float, rollout_limit: int,
-    arm: str, evaluate_only: bool, evaluate_adapter: str | None,
+    run_dir: Path,
+    api_limit: Decimal,
+    training_seconds: float,
+    rollout_limit: int,
+    arm: str,
+    evaluate_only: bool,
+    evaluate_adapter: str | None,
 ) -> None:
     import torch
 
@@ -171,10 +187,19 @@ def run(
     storage = RunStorage(run_dir)
     task = PowerPcbTask(backend="ngspice", snapshot_dir="")
     config = RunConfig(
-        task="power_pcb", model_name=MODEL,
-        trainer="grpo", generations=1, problems_per_gen=4, max_explore_rounds_per_cycle=2,
-        max_steps_per_gen=2, num_generations=4, max_seq_length=4096, max_completion_length=1536,
-        run_dir=str(run_dir), frontier_retries=1, enable_sft_bridge=False,
+        task="power_pcb",
+        model_name=MODEL,
+        trainer="grpo",
+        generations=1,
+        problems_per_gen=4,
+        max_explore_rounds_per_cycle=2,
+        max_steps_per_gen=2,
+        num_generations=4,
+        max_seq_length=4096,
+        max_completion_length=1536,
+        run_dir=str(run_dir),
+        frontier_retries=1,
+        enable_sft_bridge=False,
         replay_ratio=0.2 if arm == "historical" else 1.0,
     )
     with trace.phase("model_load"):
@@ -202,8 +227,10 @@ def run(
     if arm != "frozen":
         with trace.phase("sft", torch.cuda.synchronize):
             trainer.train_sft_bridge(
-                task, [{"prompt": prompt, "completion": completion} for prompt, completion in examples],
-                max_steps=4, deadline=time.monotonic() + training_seconds * 0.25,
+                task,
+                [{"prompt": prompt, "completion": completion} for prompt, completion in examples],
+                max_steps=4,
+                deadline=time.monotonic() + training_seconds * 0.25,
                 on_update=trace.record_sft_update,
             )
         if not trace.sft_updates:
@@ -222,7 +249,9 @@ def run(
     # Independent API probes do not contribute answers or cases to these arms.
     probe_ids = {problem.id for problem in teacher_probes(task)}
     seeds = [problem for problem in task.get_seeds() if problem.id not in probe_ids]
-    buffer.explore_progress = dict(cycle=1, explore_rounds=0, explored_problems=0, frontier_passed=0, dropped_proposals=0)
+    buffer.explore_progress = dict(
+        cycle=1, explore_rounds=0, explored_problems=0, frontier_passed=0, dropped_proposals=0
+    )
     # A separate GRPO verifier quota is part of the same total cap in each arm.
     reserve = config.num_generations * config.max_steps_per_gen
     per_round_cap = config.problems_per_gen * (config.num_generations + config.frontier_retries + 1)
@@ -240,14 +269,18 @@ def run(
     if arm != "frozen" and len(buffer.grpo_pool) >= config.min_grpo_problems:
         trainer.grpo_observer = trace
         champion = trainer.snapshot_champion()
-        selected = list(buffer.grpo_pool.values())[:config.min_grpo_problems]
+        selected = list(buffer.grpo_pool.values())[: config.min_grpo_problems]
         problems = [row[0] for row in selected]
         rollouts = [rollout for _, group in selected for rollout in group]
         trace.first_grpo_started = time.monotonic()
         with trace.phase("grpo"):
             try:
                 _, metrics = trainer.train_generation(
-                    search, problems, 1, run_dir / "grpo_adapter", precollected_rollouts=rollouts,
+                    search,
+                    problems,
+                    1,
+                    run_dir / "grpo_adapter",
+                    precollected_rollouts=rollouts,
                 )
             except VerificationLimitReached:
                 trainer.restore_champion(champion)
@@ -273,5 +306,12 @@ if __name__ == "__main__":
     parser.add_argument("--evaluate-only", action="store_true")
     parser.add_argument("--evaluate-adapter")
     args = parser.parse_args()
-    run(args.run_dir, args.api_limit, args.training_seconds, args.rollout_limit,
-        args.arm, args.evaluate_only, args.evaluate_adapter)
+    run(
+        args.run_dir,
+        args.api_limit,
+        args.training_seconds,
+        args.rollout_limit,
+        args.arm,
+        args.evaluate_only,
+        args.evaluate_adapter,
+    )

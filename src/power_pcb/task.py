@@ -73,9 +73,7 @@ class PowerPcbTask:
         resolved_dir = snapshot_dir if snapshot_dir is not None else env_dir
         resolved_every = snapshot_every_n if snapshot_every_n is not None else env_every
         self.snapshot_logger: SnapshotLogger | None = (
-            SnapshotLogger(Path(resolved_dir), every_n=resolved_every, save_on_new_best=True)
-            if resolved_dir
-            else None
+            SnapshotLogger(Path(resolved_dir), every_n=resolved_every, save_on_new_best=True) if resolved_dir else None
         )
 
     def get_seeds(self) -> list[Problem]:
@@ -90,9 +88,7 @@ class PowerPcbTask:
         """Return 4 secret OOD Held-out transfer problems (never used for FT/promotion)."""
         return [_spec_to_problem(s, source_kind="audit") for s in get_audit_specs()]
 
-    def verify(
-        self, prompt: str, completion: str, metadata: dict[str, Any]
-    ) -> VerifyResult:
+    def verify(self, prompt: str, completion: str, metadata: dict[str, Any]) -> VerifyResult:
         """Run 2-stage Verification Cascade (PCB DRC -> ngspice) and log periodic PCB drawings."""
         spec = resolve_spec(prompt, metadata)
         out = evaluate_design(
@@ -112,7 +108,8 @@ class PowerPcbTask:
                         "dx_mm": self._required_shift(box.x0, box.x1, out.design.board_w_mm),
                         "dy_mm": self._required_shift(box.y0, box.y1, out.design.board_h_mm),
                     }
-                    for violation in out.geometry.violations if violation.code == "drc_out_of_bounds"
+                    for violation in out.geometry.violations
+                    if violation.code == "drc_out_of_bounds"
                     for name in violation.components
                     for box in (out.geometry.boxes[name],)
                 ]

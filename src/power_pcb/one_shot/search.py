@@ -27,8 +27,18 @@ from power_pcb.scoring import EvaluationOutput, evaluate_design
 CORE = ("Cin", "Q_hs", "Q_ls", "L1", "Cout")
 ANCHOR = {"Q_hs": "Cin", "Q_ls": "Q_hs", "L1": "Q_ls", "Cout": "L1", "Rsnub": "Q_ls", "Csnub": "Rsnub"}
 CIRCUIT_FIELDS = (
-    "topology", "f_sw_khz", "inductor_uh", "c_in_uf", "c_out_uf", "c_out_type", "trace_width_mm",
-    "snubber_enabled", "snubber_r_ohm", "snubber_c_nf", "duty_trim", "mosfet_rds_mohm",
+    "topology",
+    "f_sw_khz",
+    "inductor_uh",
+    "c_in_uf",
+    "c_out_uf",
+    "c_out_type",
+    "trace_width_mm",
+    "snubber_enabled",
+    "snubber_r_ohm",
+    "snubber_c_nf",
+    "duty_trim",
+    "mosfet_rds_mohm",
 )
 VALUES = {
     "topology": ("sync_buck", "sync_buck", "interleaved_2phase_buck", "two_stage_buck"),
@@ -51,17 +61,23 @@ def _llm_proposals(path: Path) -> list[dict]:
     text = _extract_json_blob(path.read_text())
     raw = json.loads(text) if text is not None else {}
     candidates = raw.get("candidates", []) if isinstance(raw, dict) else []
-    return [{k: item[k] for k in CIRCUIT_FIELDS if k in item}
-            for item in candidates if isinstance(item, dict)]
+    return [{k: item[k] for k in CIRCUIT_FIELDS if k in item} for item in candidates if isinstance(item, dict)]
 
 
 def _initial(spec: PowerSpec) -> dict:
     return {
-        "topology": "sync_buck", "f_sw_khz": 400, "inductor_uh": 2.2,
-        "c_in_uf": 10, "c_out_uf": 680, "c_out_type": "polymer",
+        "topology": "sync_buck",
+        "f_sw_khz": 400,
+        "inductor_uh": 2.2,
+        "c_in_uf": 10,
+        "c_out_uf": 680,
+        "c_out_type": "polymer",
         "trace_width_mm": max(2.4, _ipc2221_min_width_mm(spec.i_load_a, spec.copper_oz)),
-        "snubber_enabled": True, "snubber_r_ohm": 6.8, "snubber_c_nf": 2.2,
-        "duty_trim": 0, "mosfet_rds_mohm": 6,
+        "snubber_enabled": True,
+        "snubber_r_ohm": 6.8,
+        "snubber_c_nf": 2.2,
+        "duty_trim": 0,
+        "mosfet_rds_mohm": 6,
     }
 
 
@@ -94,15 +110,17 @@ def _layout(spec: PowerSpec, design: PcbDesign, rng: Random) -> PcbDesign | None
             else:
                 ax, ay, aw, ah, _ = anchor
                 dx, dy = hw + aw + slack, hh + ah + slack
-                candidates = [(ax + sx * dx, ay + sy * dy)
-                              for sx, sy in ((1, 0), (0, -1), (0, 1), (-1, 0), (1, 1), (1, -1))]
+                candidates = [
+                    (ax + sx * dx, ay + sy * dy) for sx, sy in ((1, 0), (0, -1), (0, 1), (-1, 0), (1, 1), (1, -1))
+                ]
             candidates.extend((rng.uniform(left, right), rng.uniform(low, high)) for _ in range(18))
             for side in side_order:
                 for x, y in candidates:
                     x = round(max(left, min(right, x)), 2)
                     y = round(max(low, min(high, y)), 2)
                     if any(
-                        s == side and math.hypot(max(0.0, abs(x-px)-hw-pw), max(0.0, abs(y-py)-hh-ph)) < slack
+                        s == side
+                        and math.hypot(max(0.0, abs(x - px) - hw - pw), max(0.0, abs(y - py) - hh - ph)) < slack
                         for px, py, pw, ph, s in placed.values()
                     ):
                         continue
@@ -122,9 +140,11 @@ def _penalty(spec: PowerSpec, result: EvaluationOutput) -> float:
     if s is None or not s.converged:
         return 100 + (len(result.geometry.violations) if result.geometry else 0)
     values = (
-        s.vout_error_pct / 2.5, s.ripple_mv_pp / spec.max_ripple_mv,
+        s.vout_error_pct / 2.5,
+        s.ripple_mv_pp / spec.max_ripple_mv,
         max(s.transient_drop_mv, s.transient_overshoot_mv) / spec.max_transient_mv,
-        s.v_sw_peak_v / spec.v_ds_max_v, spec.target_efficiency / max(s.efficiency, .01),
+        s.v_sw_peak_v / spec.v_ds_max_v,
+        spec.target_efficiency / max(s.efficiency, 0.01),
         s.energy_balance_err_pct / 3.0,
     )
     return sum(max(0.0, v - 1.0) for v in values)
@@ -150,7 +170,9 @@ def _guided(spec: PowerSpec, circuit: dict, result: EvaluationOutput) -> dict:
     return changes
 
 
-def _search(spec: PowerSpec, proposals: list[dict], seed: int, attempts: int, seconds: float) -> tuple[dict, PcbDesign | None]:
+def _search(
+    spec: PowerSpec, proposals: list[dict], seed: int, attempts: int, seconds: float
+) -> tuple[dict, PcbDesign | None]:
     rng = Random(f"{seed}:{spec.spec_id}")
     started = time.monotonic()
     base = _initial(spec)
@@ -199,10 +221,16 @@ def _search(spec: PowerSpec, proposals: list[dict], seed: int, attempts: int, se
             break
 
     report = {
-        "spec_id": spec.spec_id, "attempted": tried, "drc_passed_candidates": drc_pass,
-        "ngspice_converged_candidates": spice_converged, "llm_proposals_received": len(proposals),
-        "seconds": round(time.monotonic() - started, 3), "passed": bool(best and best[2].passed),
-        "seed": seed, "attempt_cap": attempts, "time_cap_seconds": seconds,
+        "spec_id": spec.spec_id,
+        "attempted": tried,
+        "drc_passed_candidates": drc_pass,
+        "ngspice_converged_candidates": spice_converged,
+        "llm_proposals_received": len(proposals),
+        "seconds": round(time.monotonic() - started, 3),
+        "passed": bool(best and best[2].passed),
+        "seed": seed,
+        "attempt_cap": attempts,
+        "time_cap_seconds": seconds,
     }
     if best is None:
         report.update(reason="no_drc_pass", stages={"drc_passed": False})
@@ -229,7 +257,9 @@ def solve(spec: PowerSpec, out: Path, llm: Path | None, seed: int, attempts: int
     return report
 
 
-def extra_training_specs(count: int = 24, *, compact: bool = False, exclude: list[PowerSpec] | None = None) -> list[PowerSpec]:
+def extra_training_specs(
+    count: int = 24, *, compact: bool = False, exclude: list[PowerSpec] | None = None
+) -> list[PowerSpec]:
     rng = Random(2026120524 if compact else 2026120517)
     known = get_seed_specs() + get_holdout_specs() + get_audit_specs() + final_specs() + (exclude or [])
     result = []
@@ -241,19 +271,23 @@ def extra_training_specs(count: int = 24, *, compact: bool = False, exclude: lis
             width = rng.randint(24, 32) if compact else rng.randint(25, 40)
             height = rng.randint(18, 24) if compact else rng.randint(20, 29)
             spec = PowerSpec(
-                spec_id=f"{'placement_train' if compact else 'teacher_train'}_{index+1:02d}",
-                name=f"Training rail {index+1:02d}",
-                vin_v=vin, vout_target_v=vout, i_load_a=load,
-                i_step_low_a=round(load * rng.choice((.32, .48, .62)), 1),
+                spec_id=f"{'placement_train' if compact else 'teacher_train'}_{index + 1:02d}",
+                name=f"Training rail {index + 1:02d}",
+                vin_v=vin,
+                vout_target_v=vout,
+                i_load_a=load,
+                i_step_low_a=round(load * rng.choice((0.32, 0.48, 0.62)), 1),
                 i_step_high_a=round(load * rng.choice((1.16, 1.28, 1.42)), 1),
-                max_ripple_mv=rng.choice((29., 35., 41., 47., 53.)),
-                max_transient_mv=rng.choice((130., 165., 200., 235., 270.)),
-                target_efficiency=rng.choice((.87, .88, .89, .9)),
-                max_area_mm2=round(width * height * rng.choice((.83, .89, .93))),
+                max_ripple_mv=rng.choice((29.0, 35.0, 41.0, 47.0, 53.0)),
+                max_transient_mv=rng.choice((130.0, 165.0, 200.0, 235.0, 270.0)),
+                target_efficiency=rng.choice((0.87, 0.88, 0.89, 0.9)),
+                max_area_mm2=round(width * height * rng.choice((0.83, 0.89, 0.93))),
                 v_ds_max_v=round(max(14.0, vin * rng.choice((1.9, 2.2, 2.45))), 1),
-                board_max_w_mm=width, board_max_h_mm=height,
+                board_max_w_mm=width,
+                board_max_h_mm=height,
                 base_parasitic_nh=rng.choice((1.8, 2.5, 3.7, 4.6, 5.8)),
-                difficulty="training", description="Design a regulated supply under this load step and board limit.",
+                difficulty="training",
+                description="Design a regulated supply under this load step and board limit.",
             )
             if compact:
                 spec = replace(spec, min_clearance_mm=rng.choice((0.4, 0.6, 0.8, 1.0)))
@@ -268,7 +302,9 @@ def extra_training_specs(count: int = 24, *, compact: bool = False, exclude: lis
 
 
 def _read_training_specs(roots: list[Path]) -> list[PowerSpec]:
-    paths = sorted({path for root in roots for path in root.rglob("spec.json") if path.with_name("search.json").is_file()})
+    paths = sorted(
+        {path for root in roots for path in root.rglob("spec.json") if path.with_name("search.json").is_file()}
+    )
     return [PowerSpec.from_dict(json.loads(path.read_text())) for path in paths]
 
 
@@ -296,8 +332,14 @@ def _seal(args_list: list[str]) -> None:
         return json.dumps(design.to_dict()) if design is not None and report["passed"] else None
 
     repo = REPO_ROOT
-    freeze(args.out, repo, witness_dir=args.witness_dir, prove=prove, seed=args.seed,
-           training_specs=_read_training_specs(args.training_root))
+    freeze(
+        args.out,
+        repo,
+        witness_dir=args.witness_dir,
+        prove=prove,
+        seed=args.seed,
+        training_specs=_read_training_specs(args.training_root),
+    )
     print(f"Verified a passing witness for every final specification. Public seal: {args.out}")
 
 

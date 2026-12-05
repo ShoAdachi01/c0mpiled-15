@@ -101,9 +101,7 @@ class UnslothGRPOTrainer(BaseTrainer):
             bnb_config = BitsAndBytesConfig(
                 load_in_4bit=True,
                 bnb_4bit_quant_type="nf4",
-                bnb_4bit_compute_dtype=(
-                    torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
-                ),
+                bnb_4bit_compute_dtype=(torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16),
                 bnb_4bit_use_double_quant=True,
             )
             self.tokenizer = AutoTokenizer.from_pretrained(self.config.model_name)
@@ -243,9 +241,7 @@ class UnslothGRPOTrainer(BaseTrainer):
 
             for idx in range(len(chunk)):
                 new_tokens = outputs[idx, padded_input_len:]
-                decoded = str(
-                    self.tokenizer.decode(new_tokens, skip_special_tokens=True)
-                ).strip()
+                decoded = str(self.tokenizer.decode(new_tokens, skip_special_tokens=True)).strip()
                 results.append(decoded)
 
         return results
@@ -253,9 +249,7 @@ class UnslothGRPOTrainer(BaseTrainer):
     def snapshot_champion(self) -> dict[str, Any]:
         """Clone only trainable LoRA weights to CPU RAM for zero-reload rollback."""
         return {
-            name: param.detach().cpu().clone()
-            for name, param in self.model.named_parameters()
-            if param.requires_grad
+            name: param.detach().cpu().clone() for name, param in self.model.named_parameters() if param.requires_grad
         }
 
     def restore_champion(self, snapshot: dict[str, Any]) -> None:
@@ -285,13 +279,9 @@ class UnslothGRPOTrainer(BaseTrainer):
                     blended = w_champ * c0 + w_chall * c1
                     param.data.copy_(blended.to(dtype=param.dtype))
                 elif name in challenger_snapshot and w_chall >= 0.5:
-                    param.data.copy_(
-                        challenger_snapshot[name].to(device=param.device, dtype=param.dtype)
-                    )
+                    param.data.copy_(challenger_snapshot[name].to(device=param.device, dtype=param.dtype))
                 elif name in champion_snapshot:
-                    param.data.copy_(
-                        champion_snapshot[name].to(device=param.device, dtype=param.dtype)
-                    )
+                    param.data.copy_(champion_snapshot[name].to(device=param.device, dtype=param.dtype))
 
     def train_sft_bridge(
         self,
@@ -320,11 +310,7 @@ class UnslothGRPOTrainer(BaseTrainer):
             self.last_sft_examples = 0
             return 0
 
-        lr = (
-            float(learning_rate)
-            if learning_rate is not None
-            else float(self.config.learning_rate) * 0.8
-        )
+        lr = float(learning_rate) if learning_rate is not None else float(self.config.learning_rate) * 0.8
         optimizer = torch.optim.AdamW(trainable_params, lr=lr, weight_decay=0.01)
         device = trainable_params[0].device
         used = 0
@@ -333,9 +319,7 @@ class UnslothGRPOTrainer(BaseTrainer):
         try:
             for prompt_text, comp_text in valid:
                 step_started = time.monotonic()
-                if used >= max_steps or (
-                    deadline is not None and step_started + previous_step_seconds >= deadline
-                ):
+                if used >= max_steps or (deadline is not None and step_started + previous_step_seconds >= deadline):
                     break
                 prompt_msgs = [
                     {"role": "system", "content": task.system_prompt},
@@ -368,9 +352,7 @@ class UnslothGRPOTrainer(BaseTrainer):
 
                 optimizer.zero_grad(set_to_none=True)
                 if device.type == "cuda":
-                    amp_dtype = (
-                        torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
-                    )
+                    amp_dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
                     with torch.amp.autocast("cuda", dtype=amp_dtype):
                         outputs = self.model(
                             input_ids=input_ids_t,
@@ -427,9 +409,7 @@ class UnslothGRPOTrainer(BaseTrainer):
         system_prompt_override: str | None = None,
     ) -> tuple[list[RolloutRecord], dict[str, float]]:
         del generation
-        effective_lr, effective_kl_beta, lr_scale, kl_scale = compute_rollback_schedule(
-            self.config, rollback_streak
-        )
+        effective_lr, effective_kl_beta, lr_scale, kl_scale = compute_rollback_schedule(self.config, rollback_streak)
         self.last_effective_lr = effective_lr
         self.last_effective_kl_beta = effective_kl_beta
 
@@ -451,12 +431,8 @@ class UnslothGRPOTrainer(BaseTrainer):
 
         v2_stats: dict[str, int] | None = None
         if precollected_rollouts is not None:
-            informative_problems, _, v2_stats = filter_informative_rollouts(
-                problems, precollected_rollouts
-            )
-            active_problems = (
-                informative_problems if self.config.filter_zero_variance else list(problems)
-            )
+            informative_problems, _, v2_stats = filter_informative_rollouts(problems, precollected_rollouts)
+            active_problems = informative_problems if self.config.filter_zero_variance else list(problems)
             if not active_problems:
                 self.save_adapter(output_adapter_dir)
                 self._cleanup_cuda()
@@ -545,9 +521,7 @@ class UnslothGRPOTrainer(BaseTrainer):
             prompt_list = raw_prompt if raw_prompt is not None else (prompts or [""] * n)
 
             scores: list[float] = []
-            for comp, p_item, pid, gid, m_str in zip(
-                completions, prompt_list, pids, gids, m_jsons
-            ):
+            for comp, p_item, pid, gid, m_str in zip(completions, prompt_list, pids, gids, m_jsons):
                 comp_text = _extract_completion_text(comp)
                 p_text = _extract_completion_text(p_item)
                 meta = json.loads(m_str) if isinstance(m_str, str) else dict(m_str)
@@ -593,9 +567,7 @@ class UnslothGRPOTrainer(BaseTrainer):
             "per_device_train_batch_size": per_device_bs,
             "gradient_accumulation_steps": grad_accum,
             "num_generations": num_gen,
-            "max_prompt_length": max(
-                256, self.config.max_seq_length - self.config.max_completion_length
-            ),
+            "max_prompt_length": max(256, self.config.max_seq_length - self.config.max_completion_length),
             "max_completion_length": self.config.max_completion_length,
             "max_steps": effective_max_steps,
             "max_grad_norm": 0.2,

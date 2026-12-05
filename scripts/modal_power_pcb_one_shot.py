@@ -29,17 +29,23 @@ gpu_image = (
     modal.Image.debian_slim(python_version="3.12")
     .apt_install("ngspice")
     .uv_sync(str(ROOT), extras=["gpu"], extra_options="--no-dev")
-    .env({
-        "PYTHONPATH": "/opt/evolft/src", "HF_HOME": "/data/hf",
-        "UNSLOTH_COMPILE_DISABLE": "1", "UNSLOTH_DISABLE_FAST_GENERATION": "1",
-    })
+    .env(
+        {
+            "PYTHONPATH": "/opt/evolft/src",
+            "HF_HOME": "/data/hf",
+            "UNSLOTH_COMPILE_DISABLE": "1",
+            "UNSLOTH_DISABLE_FAST_GENERATION": "1",
+        }
+    )
     .add_local_dir(ROOT / "src", remote_path="/opt/evolft/src")
 )
 openrouter = os.getenv("OPENROUTER_API_KEY")
 secret_name = os.getenv("POWERPCB_OPENROUTER_MODAL_SECRET")
 secrets = (
-    [modal.Secret.from_name(secret_name, required_keys=["OPENROUTER_API_KEY"])] if secret_name
-    else [modal.Secret.from_dict({"OPENROUTER_API_KEY": openrouter})] if openrouter
+    [modal.Secret.from_name(secret_name, required_keys=["OPENROUTER_API_KEY"])]
+    if secret_name
+    else [modal.Secret.from_dict({"OPENROUTER_API_KEY": openrouter})]
+    if openrouter
     else []
 )
 
@@ -73,7 +79,7 @@ class WorkerProgress:
         # A warm container may have mounted the Volume before another
         # function published its smoke adapter, checkpoint, or receipts.
         volume.reload()
-        self.path = _out(run_id) / "telemetry" / job["key"] / f'{job["attempt_id"]}.json'
+        self.path = _out(run_id) / "telemetry" / job["key"] / f"{job['attempt_id']}.json"
         self.path.parent.mkdir(parents=True, exist_ok=True)
         if self.path.exists():
             raise RuntimeError("Attempt ID has already been used")
@@ -92,11 +98,10 @@ class WorkerProgress:
         now = time.time()
         event = {"phase": phase, "status": status, "at": now, **details}
         self.record["events"].append(event)
-        self.record.update(phase=phase, status=status, updated_at=now,
-                           worker_seconds=time.monotonic() - self.started)
+        self.record.update(phase=phase, status=status, updated_at=now, worker_seconds=time.monotonic() - self.started)
         write_json(self.path, self.record)
         volume.commit()
-        print(f'{self.record["key"]}: {phase} ({status})', flush=True)
+        print(f"{self.record['key']}: {phase} ({status})", flush=True)
 
     @contextmanager
     def track(self):
@@ -104,8 +109,11 @@ class WorkerProgress:
         try:
             yield self
         except Exception as exc:
-            self.publish(self.record["phase"], "timed_out" if isinstance(exc, TimeoutError) else "failed",
-                         error_type=type(exc).__name__)
+            self.publish(
+                self.record["phase"],
+                "timed_out" if isinstance(exc, TimeoutError) else "failed",
+                error_type=type(exc).__name__,
+            )
             raise
         else:
             self.publish("finish", "completed")
@@ -149,13 +157,16 @@ class AnswerStore:
         from power_pcb.experiment_trace import write_json
 
         self.meta.update(meta)
-        write_json(self.target / "answers.json", {
-            **self.meta,
-            "n_expected": len(self.ids),
-            "answers": [self.answers[key] for key in self.ids if key in self.answers],
-            "receipts": [self.receipts[key] for key in self.ids if key in self.receipts],
-            "worker_seconds": time.monotonic() - self.started,
-        })
+        write_json(
+            self.target / "answers.json",
+            {
+                **self.meta,
+                "n_expected": len(self.ids),
+                "answers": [self.answers[key] for key in self.ids if key in self.answers],
+                "receipts": [self.receipts[key] for key in self.ids if key in self.receipts],
+                "worker_seconds": time.monotonic() - self.started,
+            },
+        )
         volume.commit()
 
     def begin(self, spec_id: str) -> None:
@@ -172,8 +183,7 @@ class AnswerStore:
         from power_pcb.experiment_trace import write_json
 
         receipt = self.receipts[spec_id]
-        receipt.update(state="completed" if answer["completion"] is not None else "no_answer",
-                       finished_at=finished_at)
+        receipt.update(state="completed" if answer["completion"] is not None else "no_answer", finished_at=finished_at)
         if "error" in answer:
             receipt["error"] = answer["error"]
         write_json(self.receipts_dir / f"{spec_id}.json", receipt)
@@ -194,8 +204,10 @@ class AnswerStore:
 def _check_smoke(root: Path, job: dict) -> None:
     for name in ("training", "inference"):
         result = _read_file(root / "smoke" / f"{name}.json")
-        if not result or result.get("status") != "passed" or any(
-            result.get(key) != job[key] for key in ("source_sha256", "revision", "protocol_sha256")
+        if (
+            not result
+            or result.get("status") != "passed"
+            or any(result.get(key) != job[key] for key in ("source_sha256", "revision", "protocol_sha256"))
         ):
             raise RuntimeError(f"Same-image {name} smoke has not passed for this source and protocol")
 
@@ -218,8 +230,13 @@ def _trainer(system: str, revision: str | None):
     from power_pcb.task import PowerPcbTask
 
     config = RunConfig(
-        task="power_pcb", trainer="grpo", model_name=model_snapshot(BASE_MODEL, revision) if revision else BASE_MODEL,
-        max_seq_length=4096, max_completion_length=2048, lora_rank=32, seed=42,
+        task="power_pcb",
+        trainer="grpo",
+        model_name=model_snapshot(BASE_MODEL, revision) if revision else BASE_MODEL,
+        max_seq_length=4096,
+        max_completion_length=2048,
+        lora_rank=32,
+        seed=42,
     )
     task = PowerPcbTask(backend="ngspice", snapshot_dir="")
     task.system_prompt = system
@@ -255,14 +272,17 @@ def smoke_train(run_id: str, system: str, deadline: float, job: dict) -> dict:
         examples = verified_examples(task)
         progress.publish("sft_update")
         steps = trainer.train_sft_bridge(
-            task, examples[:1], max_steps=1, learning_rate=0.00015,
+            task,
+            examples[:1],
+            max_steps=1,
+            learning_rate=0.00015,
             deadline=time.monotonic() + max(0, deadline - time.time() - 20),
         )
         digest = _adapter_digest(trainer)
         if steps != 1 or digest == original:
             raise RuntimeError("Smoke SFT did not change the LoRA weights")
         progress.publish("adapter_save")
-        name = f'adapter-{job["attempt_id"]}'
+        name = f"adapter-{job['attempt_id']}"
         trainer.save_adapter(root / name)
         result = {**stamp, "status": "passed", "adapter": name, "adapter_digest": digest, "updates": steps}
         write_json(root / "training.json", result)
@@ -270,7 +290,9 @@ def smoke_train(run_id: str, system: str, deadline: float, job: dict) -> dict:
         return result
 
 
-@app.function(image=gpu_image, gpu="H100", cpu=H100_CPU, memory=24576, timeout=INFERENCE_TIMEOUT, volumes={"/data": volume})
+@app.function(
+    image=gpu_image, gpu="H100", cpu=H100_CPU, memory=24576, timeout=INFERENCE_TIMEOUT, volumes={"/data": volume}
+)
 def smoke_infer(run_id: str, system: str, job: dict) -> dict:
     from power_pcb.experiment_trace import write_json
 
@@ -289,7 +311,12 @@ def smoke_infer(run_id: str, system: str, job: dict) -> dict:
             raise RuntimeError("Smoke adapter changed after save and reload")
         probes = [
             [{"role": "user", "content": 'Reply only with the JSON object {"probe":1}.'}],
-            [{"role": "user", "content": 'For this unrelated run check, reply only with the JSON object {"probe":2} and omit all extra text. The sole field must contain the integer 2.'}],
+            [
+                {
+                    "role": "user",
+                    "content": 'For this unrelated run check, reply only with the JSON object {"probe":2} and omit all extra text. The sole field must contain the integer 2.',
+                }
+            ],
         ]
 
         def parity(model_label: str) -> None:
@@ -307,8 +334,15 @@ def smoke_infer(run_id: str, system: str, job: dict) -> dict:
         with trainer.model.disable_adapter():
             parity("base")
         parity("reloaded_adapter")
-        result = {**stamp, "status": "passed", "adapter_digest": trained["adapter_digest"],
-                  "single_batch_parity": True, "padding_side": "left", "gpu": "H100", "attention": "sdpa"}
+        result = {
+            **stamp,
+            "status": "passed",
+            "adapter_digest": trained["adapter_digest"],
+            "single_batch_parity": True,
+            "padding_side": "left",
+            "gpu": "H100",
+            "attention": "sdpa",
+        }
         write_json(root / "inference.json", result)
         volume.commit()
         return result
@@ -354,11 +388,19 @@ def train(run_id: str, system: str, dataset: str, deadline: float, job: dict) ->
 
         def write_stats(status: str) -> dict:
             result = {
-                "unique_specifications": len(rows), "optimizer_updates": updates,
-                "dataset_sha256": dataset_hash, "source_sha256": job["source_sha256"], "revision": job["revision"],
-                "base_lora_digest": base_hash, "checkpoints": checkpoints, "status": status,
-                "learning_rate": 0.00015, "epochs_target": 2, "worker_seconds": time.monotonic() - started,
-                "sft_seconds": time.monotonic() - train_started, "gpu": torch.cuda.get_device_name(0),
+                "unique_specifications": len(rows),
+                "optimizer_updates": updates,
+                "dataset_sha256": dataset_hash,
+                "source_sha256": job["source_sha256"],
+                "revision": job["revision"],
+                "base_lora_digest": base_hash,
+                "checkpoints": checkpoints,
+                "status": status,
+                "learning_rate": 0.00015,
+                "epochs_target": 2,
+                "worker_seconds": time.monotonic() - started,
+                "sft_seconds": time.monotonic() - train_started,
+                "gpu": torch.cuda.get_device_name(0),
             }
             write_json(out / "training.json", result)
             volume.commit()
@@ -383,8 +425,12 @@ def train(run_id: str, system: str, dataset: str, deadline: float, job: dict) ->
         train_started = time.monotonic()
         progress.publish("sft_update", optimizer_updates=updates)
         trainer.train_sft_bridge(
-            task, training_rows, max_steps=len(training_rows), learning_rate=0.00015,
-            deadline=monotonic_deadline, on_update=updated,
+            task,
+            training_rows,
+            max_steps=len(training_rows),
+            learning_rate=0.00015,
+            deadline=monotonic_deadline,
+            on_update=updated,
         )
         if not updates:
             write_stats("failed")
@@ -408,10 +454,19 @@ def _messages(system: str, spec_data: dict, strict: bool) -> list[dict]:
     return [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
 
 
-@app.function(image=gpu_image, gpu="H100", cpu=H100_CPU, memory=24576, timeout=INFERENCE_TIMEOUT, volumes={"/data": volume})
+@app.function(
+    image=gpu_image, gpu="H100", cpu=H100_CPU, memory=24576, timeout=INFERENCE_TIMEOUT, volumes={"/data": volume}
+)
 def generate(
-    run_id: str, system: str, stage: str, specs: list[dict], adapter_name: str,
-    expected_digest: str, deadline: float, shard: int, job: dict,
+    run_id: str,
+    system: str,
+    stage: str,
+    specs: list[dict],
+    adapter_name: str,
+    expected_digest: str,
+    deadline: float,
+    shard: int,
+    job: dict,
 ) -> dict:
     with WorkerProgress(run_id, job).track() as progress:
         root = _out(run_id)
@@ -449,8 +504,12 @@ def generate(
             last_seconds = time.monotonic() - started
             store.finish({"id": spec_id, "completion": generated[0]})
             progress.publish("answer_saved", case_id=spec_id, generation_seconds=last_seconds)
-        return {"saved": len(store.answers), "unstarted": len(specs) - len(store.receipts),
-                "target": str(target), "restored_digest": restored}
+        return {
+            "saved": len(store.answers),
+            "unstarted": len(specs) - len(store.receipts),
+            "target": str(target),
+            "restored_digest": restored,
+        }
 
 
 def _existing_teacher_usage(ledger: Path) -> tuple[int, str, str]:
@@ -469,8 +528,11 @@ def _existing_teacher_usage(ledger: Path) -> tuple[int, str, str]:
     if any(call in reserved and cost > reserved[call] for call, cost in charged.items()):
         # The teacher closes admission on a charge above its per-call bound.
         calls = 27
-    return (calls, str(sum(charged.values(), Decimal(0))),
-            str(sum((cost for call, cost in reserved.items() if call not in charged), Decimal(0))))
+    return (
+        calls,
+        str(sum(charged.values(), Decimal(0))),
+        str(sum((cost for call, cost in reserved.items() if call not in charged), Decimal(0))),
+    )
 
 
 @app.function(image=cpu_image, cpu=2, memory=1024, timeout=FRONTIER_TIMEOUT, secrets=secrets, volumes={"/data": volume})
@@ -486,16 +548,26 @@ def frontier(run_id: str, system: str, specs: list[dict], deadline: float, job: 
         ledger = target / "usage.jsonl"
         previous_calls, previous_spent, previous_reserved = _existing_teacher_usage(ledger)
         identity = {key: job[key] for key in ("source_sha256", "protocol_sha256")}
-        store = AnswerStore(target, specs, identity, cost_usd=previous_spent, unreconciled_reserved_usd=previous_reserved)
+        store = AnswerStore(
+            target, specs, identity, cost_usd=previous_spent, unreconciled_reserved_usd=previous_reserved
+        )
         pending = [spec for spec in specs if spec["spec_id"] not in store.receipts]
         if pending and deadline - time.time() < 80:
             raise TimeoutError("Insufficient time to dispatch Frontier one-shot conditions")
         teacher = BudgetedTeacher(
-            "https://openrouter.ai/api/v1", FRONTIER_MODEL, os.environ["OPENROUTER_API_KEY"],
-            timeout=75, openrouter_distillation_provider="primeintellect",
-            limit=Decimal("0.150"), ledger=ledger,
+            "https://openrouter.ai/api/v1",
+            FRONTIER_MODEL,
+            os.environ["OPENROUTER_API_KEY"],
+            timeout=75,
+            openrouter_distillation_provider="primeintellect",
+            limit=Decimal("0.150"),
+            ledger=ledger,
         )
-        teacher.calls, teacher.spent, teacher.reserved = previous_calls, Decimal(previous_spent), Decimal(previous_reserved)
+        teacher.calls, teacher.spent, teacher.reserved = (
+            previous_calls,
+            Decimal(previous_spent),
+            Decimal(previous_reserved),
+        )
 
         def answer(spec_id: str, messages: list[dict]) -> dict:
             try:
@@ -516,10 +588,15 @@ def frontier(run_id: str, system: str, specs: list[dict], deadline: float, job: 
                     store.begin(spec["spec_id"])
                     futures.append(pool.submit(answer, spec["spec_id"], messages))
                 for future in as_completed(futures):
-                    store.finish(future.result(), cost_usd=str(teacher.spent),
-                                 unreconciled_reserved_usd=str(teacher.reserved))
-            progress.publish("answers_saved", cases=len(store.answers), cost_usd=str(teacher.spent),
-                             unreconciled_reserved_usd=str(teacher.reserved))
+                    store.finish(
+                        future.result(), cost_usd=str(teacher.spent), unreconciled_reserved_usd=str(teacher.reserved)
+                    )
+            progress.publish(
+                "answers_saved",
+                cases=len(store.answers),
+                cost_usd=str(teacher.spent),
+                unreconciled_reserved_usd=str(teacher.reserved),
+            )
         unstarted = len(specs) - len(store.receipts)
         if unstarted:
             raise TimeoutError("Insufficient time to dispatch remaining Frontier cases")
@@ -541,7 +618,7 @@ def _cases_for_shard(specs: list[dict], shard: int, manifest: dict, *, final: bo
         return [lookup[key] for key in shards[shard]]
     if shard >= (len(specs) + 3) // 4:
         raise ValueError("Invalid evaluation shard")
-    return specs[shard * 4:(shard + 1) * 4]
+    return specs[shard * 4 : (shard + 1) * 4]
 
 
 def _remaining(deadline: float, cap: int) -> int:
@@ -559,8 +636,16 @@ def _frozen_cases(root: Path, name: str, expected: str) -> list[dict]:
 
 
 def make_call(
-    run_id: str, mode: str, protocol: str, deadline: float, adapter: str = "", digest: str = "",
-    dataset: str = "", selection: str = "", shard: int = -1, attempt_id: str = "",
+    run_id: str,
+    mode: str,
+    protocol: str,
+    deadline: float,
+    adapter: str = "",
+    digest: str = "",
+    dataset: str = "",
+    selection: str = "",
+    shard: int = -1,
+    attempt_id: str = "",
 ) -> tuple[modal.Function, tuple]:
     import sys
     from datetime import datetime
@@ -597,13 +682,21 @@ def make_call(
             not isinstance(revision, str) or not re.fullmatch(r"[a-f0-9]{40}", revision)
         ):
             raise ValueError("Strict protocol requires the declared Gemma model and an exact revision")
-        hashes = {**manifest["source_sha256"], **manifest["verifier_sha256"],
-                  "src/power_pcb/one_shot/protocol.py": manifest["protocol_sha256"]}
+        hashes = {
+            **manifest["source_sha256"],
+            **manifest["verifier_sha256"],
+            "src/power_pcb/one_shot/protocol.py": manifest["protocol_sha256"],
+        }
         for filename, expected in hashes.items():
             if sha256((ROOT / filename).read_bytes()).hexdigest() != expected:
                 raise ValueError(f"Frozen source has changed: {filename}")
-    base_job = {"attempt_id": attempt_id, "source_sha256": _source_digest(), "revision": revision,
-                "protocol_sha256": sha256(manifest_bytes).hexdigest(), "deadline": deadline}
+    base_job = {
+        "attempt_id": attempt_id,
+        "source_sha256": _source_digest(),
+        "revision": revision,
+        "protocol_sha256": sha256(manifest_bytes).hexdigest(),
+        "deadline": deadline,
+    }
 
     def job(key: str, gpu: str | None, cpu: int) -> dict:
         return {**base_job, "key": key, "gpu": gpu, "cpu": cpu}
@@ -613,14 +706,23 @@ def make_call(
             raise ValueError("Smoke requires a strict protocol with a model pinned to a revision")
         if mode == "smoke-train":
             return smoke_train.with_options(timeout=_remaining(deadline, TRAIN_TIMEOUT)), (
-                run_id, system, deadline, job(mode, "A100", 4),
+                run_id,
+                system,
+                deadline,
+                job(mode, "A100", 4),
             )
         return smoke_infer.with_options(timeout=_remaining(deadline, INFERENCE_TIMEOUT)), (
-            run_id, system, job(mode, "H100", H100_CPU),
+            run_id,
+            system,
+            job(mode, "H100", H100_CPU),
         )
     if mode == "train":
         return train.with_options(timeout=_remaining(deadline, TRAIN_TIMEOUT)), (
-            run_id, system, Path(dataset).read_text(), deadline, job("train", "A100", 4),
+            run_id,
+            system,
+            Path(dataset).read_text(),
+            deadline,
+            job("train", "A100", 4),
         )
     if mode == "dev":
         if strict:
@@ -647,7 +749,11 @@ def make_call(
         if not secrets:
             raise ValueError("Missing external OpenRouter credentials")
         return frontier.with_options(timeout=_remaining(deadline, FRONTIER_TIMEOUT)), (
-            run_id, system, specs, deadline, job("frontier-final", None, 2),
+            run_id,
+            system,
+            specs,
+            deadline,
+            job("frontier-final", None, 2),
         )
     if mode == "base-final" and adapter:
         raise ValueError("Base final generation does not use a fitted adapter")
@@ -661,17 +767,35 @@ def make_call(
     if shard >= 0:
         key += f"-part-{shard}"
     return generate.with_options(timeout=_remaining(deadline, INFERENCE_TIMEOUT)), (
-        run_id, system, stage, specs, adapter, digest, deadline, shard, job(key, "H100", H100_CPU),
+        run_id,
+        system,
+        stage,
+        specs,
+        adapter,
+        digest,
+        deadline,
+        shard,
+        job(key, "H100", H100_CPU),
     )
 
 
 @app.local_entrypoint()
 def main(
-    run_id: str, mode: str, protocol: str, deadline: float, adapter: str = "", digest: str = "",
-    dataset: str = "", selection: str = "", shard: int = -1, attempt_id: str = "",
+    run_id: str,
+    mode: str,
+    protocol: str,
+    deadline: float,
+    adapter: str = "",
+    digest: str = "",
+    dataset: str = "",
+    selection: str = "",
+    shard: int = -1,
+    attempt_id: str = "",
 ) -> None:
     modes = ("smoke-train", "smoke-infer") if mode == "smoke" else (mode,)
     attempt_id = attempt_id or uuid4().hex
     for step in modes:
-        function, args = make_call(run_id, step, protocol, deadline, adapter, digest, dataset, selection, shard, attempt_id)
+        function, args = make_call(
+            run_id, step, protocol, deadline, adapter, digest, dataset, selection, shard, attempt_id
+        )
         print(json.dumps(function.remote(*args)), flush=True)

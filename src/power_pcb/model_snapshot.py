@@ -19,7 +19,9 @@ def model_snapshot(model: str, revision: str) -> str:
         if not any((path / name).is_file() for name in ("tokenizer.json", "tokenizer.model")):
             return False
         index = path / "model.safetensors.index.json"
-        weights = set(json.loads(index.read_text())["weight_map"].values()) if index.is_file() else {"model.safetensors"}
+        weights = (
+            set(json.loads(index.read_text())["weight_map"].values()) if index.is_file() else {"model.safetensors"}
+        )
         return bool(weights) and all((path / name).is_file() for name in weights)
 
     try:
@@ -28,9 +30,13 @@ def model_snapshot(model: str, revision: str) -> str:
             return str(path)
     except LocalEntryNotFoundError:
         pass
-    path = Path(snapshot_download(
-        model, revision=revision, allow_patterns=["*.json", "*.safetensors", "*.model", "*.jinja"],
-    ))
+    path = Path(
+        snapshot_download(
+            model,
+            revision=revision,
+            allow_patterns=["*.json", "*.safetensors", "*.model", "*.jinja"],
+        )
+    )
     if path.name != revision or not complete(path):
         raise RuntimeError("Model snapshot is incomplete or does not match the preregistered revision")
     return str(path)

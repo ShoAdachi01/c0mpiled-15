@@ -44,7 +44,10 @@ class ContinuousFTLoop:
             return self.task.verify(problem.prompt, completion, problem.metadata)
 
     def _rollout(
-        self, problem: Problem, completion: str, result: VerifyResult,
+        self,
+        problem: Problem,
+        completion: str,
+        result: VerifyResult,
     ) -> RolloutRecord:
         if self.config.enable_frontier_judge and result.passed:
             accepted, score, reason = self.advisor.judge(self.task, problem, completion, result)
@@ -53,8 +56,13 @@ class ContinuousFTLoop:
         else:
             passed, score, reason = result.passed, result.score, result.reason
         return RolloutRecord(
-            problem_id=problem.id, genome_id=problem.genome_id, score=score, passed=passed,
-            reason=reason, prompt=problem.prompt, completion=completion,
+            problem_id=problem.id,
+            genome_id=problem.genome_id,
+            score=score,
+            passed=passed,
+            reason=reason,
+            prompt=problem.prompt,
+            completion=completion,
         )
 
     def _solve_local(self, problem: Problem) -> list[RolloutRecord]:
@@ -64,7 +72,9 @@ class ContinuousFTLoop:
         ]
         count = max(2, self.config.num_generations)
         completions = self.trainer.generate_batch(
-            [messages] * count, max_new_tokens=self.config.max_completion_length, temperature=0.8,
+            [messages] * count,
+            max_new_tokens=self.config.max_completion_length,
+            temperature=0.8,
         )
         if len(completions) != count:
             raise ValueError("Local trainer returned the wrong number of rollouts")
@@ -72,14 +82,20 @@ class ContinuousFTLoop:
 
     def _solve_frontier(self, problem: Problem) -> RolloutRecord:
         completion, result = self.advisor.solve(
-            self.task, problem, lambda text: self._verify(problem, text),
+            self.task,
+            problem,
+            lambda text: self._verify(problem, text),
             max_retries=self.config.frontier_retries,
         )
         return self._rollout(problem, completion, result)
 
     def _explore_round(
-        self, buffer: TrainingBuffer, seeds: list[Problem], excluded: set[str],
-        rng: random.Random, executor: ThreadPoolExecutor,
+        self,
+        buffer: TrainingBuffer,
+        seeds: list[Problem],
+        excluded: set[str],
+        rng: random.Random,
+        executor: ThreadPoolExecutor,
     ) -> None:
         count = self.config.problems_per_gen
         replay_count = round(count * self.config.replay_ratio)
@@ -93,7 +109,12 @@ class ContinuousFTLoop:
         proposals = []
         if self.config.replay_ratio < 1 and count > len(replays):
             proposals = self.advisor.propose_problems(
-                self.task, seeds, buffer.failure_log, buffer.solved_summary, count - len(replays), rng,
+                self.task,
+                seeds,
+                buffer.failure_log,
+                buffer.solved_summary,
+                count - len(replays),
+                rng,
             )
         seed_prompts = {seed.prompt.strip() for seed in seeds}
         seen = set(excluded)
@@ -113,8 +134,12 @@ class ContinuousFTLoop:
             frontier = future.result()
             dropped = problem.prompt.strip() not in seed_prompts and not frontier.passed
             buffer.add_outcome(
-                problem, local, frontier, sft_score_margin=self.config.sft_score_margin,
-                enable_sft=self.config.enable_sft_bridge, dropped=dropped,
+                problem,
+                local,
+                frontier,
+                sft_score_margin=self.config.sft_score_margin,
+                enable_sft=self.config.enable_sft_bridge,
+                dropped=dropped,
             )
             buffer.explore_progress["explored_problems"] += 1
             buffer.explore_progress["frontier_passed"] += int(frontier.passed)
@@ -132,8 +157,13 @@ class ContinuousFTLoop:
         self.storage.append_generation(record)
 
     def _train(
-        self, generation: int, state: dict[str, Any], buffer: TrainingBuffer,
-        grpo_keys: list[str], sft_keys: list[str], record: GenerationRecord,
+        self,
+        generation: int,
+        state: dict[str, Any],
+        buffer: TrainingBuffer,
+        grpo_keys: list[str],
+        sft_keys: list[str],
+        record: GenerationRecord,
     ) -> None:
         problems = [buffer.grpo_pool[key][0] for key in grpo_keys]
         rollouts = [row for key in grpo_keys for row in buffer.grpo_pool[key][1]]
@@ -145,12 +175,18 @@ class ContinuousFTLoop:
             trial = Path(trial_dir)
             try:
                 _, metrics = self.trainer.train_generation(
-                    self.task, problems, generation, trial,
-                    precollected_rollouts=rollouts, sft_examples=sft_examples,
+                    self.task,
+                    problems,
+                    generation,
+                    trial,
+                    precollected_rollouts=rollouts,
+                    sft_examples=sft_examples,
                     rollback_streak=state["rollback_streak"],
                 )
                 decision, anchors = self.eval_gate.gate_with_interpolation(
-                    task=self.task, trainer=self.trainer, champion_snapshot=champion,
+                    task=self.task,
+                    trainer=self.trainer,
+                    champion_snapshot=champion,
                     challenger_snapshot=self.trainer.snapshot_champion(),
                     champion_score=state["champion_score"],
                     champion_pass_rate=state["champion_pass_rate"],
@@ -207,9 +243,10 @@ class ContinuousFTLoop:
         config = self.config
         state = self.storage.load_state()
         previous_config = self.storage.load_config()
-        if state and previous_config and any(
-            getattr(previous_config, key) != getattr(config, key)
-            for key in ("task", "trainer", "model_name")
+        if (
+            state
+            and previous_config
+            and any(getattr(previous_config, key) != getattr(config, key) for key in ("task", "trainer", "model_name"))
         ):
             raise ValueError("Resuming requires the same task, trainer, and model")
         self.storage.save_config(config)
@@ -238,13 +275,22 @@ class ContinuousFTLoop:
 
         if state is None:
             score, pass_rate, _, anchors, _ = self.eval_gate.evaluate_problems(
-                self.task, self.trainer, dev, max_new_tokens=config.max_completion_length,
+                self.task,
+                self.trainer,
+                dev,
+                max_new_tokens=config.max_completion_length,
             )
             state = {
-                "current_generation": 0, "champion_gen": 0, "ft_cycles": 0,
-                "champion_adapter_path": None, "anchor_passed_ids": sorted(anchors),
-                "baseline_score": score, "baseline_pass_rate": pass_rate,
-                "champion_score": score, "champion_pass_rate": pass_rate, "rollback_streak": 0,
+                "current_generation": 0,
+                "champion_gen": 0,
+                "ft_cycles": 0,
+                "champion_adapter_path": None,
+                "anchor_passed_ids": sorted(anchors),
+                "baseline_score": score,
+                "baseline_pass_rate": pass_rate,
+                "champion_score": score,
+                "champion_pass_rate": pass_rate,
+                "rollback_streak": 0,
             }
             self.storage.save_state(state)
         else:
@@ -257,8 +303,11 @@ class ContinuousFTLoop:
                 start = time.monotonic()
                 if buffer.explore_progress.get("cycle") != generation:
                     buffer.explore_progress = {
-                        "cycle": generation, "explore_rounds": 0, "explored_problems": 0,
-                        "frontier_passed": 0, "dropped_proposals": 0,
+                        "cycle": generation,
+                        "explore_rounds": 0,
+                        "explored_problems": 0,
+                        "frontier_passed": 0,
+                        "dropped_proposals": 0,
                     }
                 progress = buffer.explore_progress
                 ready = buffer.should_trigger_ft(config.min_grpo_problems, sft_threshold)
@@ -271,11 +320,17 @@ class ContinuousFTLoop:
 
                 reasons = buffer.failure_log["reason_counts"]
                 record = GenerationRecord(
-                    generation=generation, timestamp=datetime.now(timezone.utc).isoformat(),
-                    trainer_mode=config.trainer, model_name=config.model_name,
-                    num_train_problems=0, train_mean_reward=0.0, train_pass_rate=0.0,
-                    champion_score_before=state["champion_score"], challenger_score=None,
-                    effective_score=state["champion_score"], promoted=False,
+                    generation=generation,
+                    timestamp=datetime.now(timezone.utc).isoformat(),
+                    trainer_mode=config.trainer,
+                    model_name=config.model_name,
+                    num_train_problems=0,
+                    train_mean_reward=0.0,
+                    train_pass_rate=0.0,
+                    champion_score_before=state["champion_score"],
+                    challenger_score=None,
+                    effective_score=state["champion_score"],
+                    promoted=False,
                     gate_reason="insufficient_training_data",
                     adapter_path=state.get("champion_adapter_path"),
                     rollback_streak=state["rollback_streak"],
@@ -288,7 +343,8 @@ class ContinuousFTLoop:
                 grpo_keys, sft_keys = [], []
                 if ready:
                     grpo_keys, sft_keys = buffer.select_for_ft(
-                        config.min_grpo_problems, sft_threshold or 0,
+                        config.min_grpo_problems,
+                        sft_threshold or 0,
                     )
                     self._train(generation, state, buffer, grpo_keys, sft_keys, record)
 
@@ -296,7 +352,9 @@ class ContinuousFTLoop:
                 # Commit the outcome first so buffer consumption and ledger writes can be replayed.
                 state["current_generation"] = generation
                 state["last_cycle"] = {
-                    "record": record.to_dict(), "grpo_keys": grpo_keys, "sft_keys": sft_keys,
+                    "record": record.to_dict(),
+                    "grpo_keys": grpo_keys,
+                    "sft_keys": sft_keys,
                 }
                 self.storage.save_state(state)
                 self._finalize_checkpoint(state, buffer)

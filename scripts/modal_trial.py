@@ -46,12 +46,19 @@ def _provenance() -> str:
     return digest.hexdigest()
 
 
-@app.function(image=image, gpu="A100", cpu=4, memory=24576, timeout=7200,
-              volumes={"/data": volume}, secrets=secrets)
+@app.function(image=image, gpu="A100", cpu=4, memory=24576, timeout=7200, volumes={"/data": volume}, secrets=secrets)
 def train(
-    run_id: str, cycles: int, baseline_run_id: str = "", gpu_seconds: int = 0,
-    evaluation_seconds: int = 0, api_limit_usd: str = "", first_grpo_seconds: int = 180,
-    arm: str = "historical", rollout_limit: int = 56, revision: str = "", provenance: str = "",
+    run_id: str,
+    cycles: int,
+    baseline_run_id: str = "",
+    gpu_seconds: int = 0,
+    evaluation_seconds: int = 0,
+    api_limit_usd: str = "",
+    first_grpo_seconds: int = 180,
+    arm: str = "historical",
+    rollout_limit: int = 56,
+    revision: str = "",
+    provenance: str = "",
     expected_gpu: str = "A100",
 ) -> dict:
     started = time.monotonic()
@@ -79,11 +86,19 @@ def train(
 
         baseline_dir = run_dir.parent / baseline_run_id if baseline_run_id else None
         result = run_experiment(
-            run_dir if baseline_run_id else run_dir / arm, baseline_dir,
-            gpu_seconds=gpu_seconds, evaluation_seconds=evaluation_seconds,
-            api_limit=Decimal(api_limit_usd), first_grpo_seconds=first_grpo_seconds, started=started,
-            rollout_limit=rollout_limit, arm=arm, model_revision=revision, provenance=provenance,
-            gpu_name=gpu.name, checkpoint=volume.commit,
+            run_dir if baseline_run_id else run_dir / arm,
+            baseline_dir,
+            gpu_seconds=gpu_seconds,
+            evaluation_seconds=evaluation_seconds,
+            api_limit=Decimal(api_limit_usd),
+            first_grpo_seconds=first_grpo_seconds,
+            started=started,
+            rollout_limit=rollout_limit,
+            arm=arm,
+            model_revision=revision,
+            provenance=provenance,
+            gpu_name=gpu.name,
+            checkpoint=volume.commit,
         )
         volume.commit()
         print(f"Comparison report: {json.dumps(result)}", flush=True)
@@ -125,12 +140,18 @@ def train(
         openrouter_distillation_provider=PROVIDER,
     )
     advisor = OpenAICompatAdvisor(
-        config.frontier_base_url, config.frontier_model, os.environ["OPENROUTER_API_KEY"],
-        timeout=180, openrouter_distillation_provider=config.openrouter_distillation_provider,
+        config.frontier_base_url,
+        config.frontier_model,
+        os.environ["OPENROUTER_API_KEY"],
+        timeout=180,
+        openrouter_distillation_provider=config.openrouter_distillation_provider,
     )
     loop = ContinuousFTLoop(
-        config=config, task=load_task_spec(config.task), trainer=build_trainer(config),
-        storage=storage, advisor=advisor,
+        config=config,
+        task=load_task_spec(config.task),
+        trainer=build_trainer(config),
+        storage=storage,
+        advisor=advisor,
     )
     print(f"Starting {run_id}: {cycles} total cycles, teacher {TEACHER} via {PROVIDER}", flush=True)
     state = loop.run()
@@ -151,15 +172,18 @@ def _probe_result(path: Path, limit: str, status: str, **worker) -> dict:
     from power_pcb.experiment_supervisor import read_json, usage_report
 
     pairs = read_json(path / "teacher_probes.json").get("pairs", [])
-    complete = [row for row in pairs if all(
-        row[label]["status"] == "scored" for label in ("without_examples", "with_examples")
-    )]
+    complete = [
+        row for row in pairs if all(row[label]["status"] == "scored" for label in ("without_examples", "with_examples"))
+    ]
     return {
         "status": "partial" if status == "completed" and len(complete) < 4 else status,
-        "expected_pairs": 4, "completed_pairs": len(complete),
+        "expected_pairs": 4,
+        "completed_pairs": len(complete),
         "without_examples": sum(row["without_examples"]["passed"] for row in complete),
         "with_examples": sum(row["with_examples"]["passed"] for row in complete),
-        "limit_usd": limit, "usage": usage_report(path / "teacher_usage.jsonl"), **worker,
+        "limit_usd": limit,
+        "usage": usage_report(path / "teacher_usage.jsonl"),
+        **worker,
     }
 
 
@@ -188,8 +212,15 @@ def teacher_probe(run_id: str, limit: str) -> dict:
 
 @app.function(image=cpu_image, cpu=1, timeout=7200, volumes={"/data": volume})
 def paired_trial(
-    run_id: str, gpu_seconds: int, evaluation_seconds: int, api_limit_usd: str,
-    first_grpo_seconds: int, rollout_limit: int, probe_api_limit_usd: str, revision: str, provenance: str,
+    run_id: str,
+    gpu_seconds: int,
+    evaluation_seconds: int,
+    api_limit_usd: str,
+    first_grpo_seconds: int,
+    rollout_limit: int,
+    probe_api_limit_usd: str,
+    revision: str,
+    provenance: str,
 ) -> dict:
     from power_pcb.experiment_supervisor import paired_report, read_json, usage_report
     from power_pcb.experiment_trace import write_json
@@ -212,8 +243,22 @@ def paired_trial(
         volume.commit()
 
     for arm in ("frozen", "continual"):
-        launch(arm, worker, run_id, 1, "", gpu_seconds, evaluation_seconds, api_limit_usd,
-               first_grpo_seconds, arm, rollout_limit, revision, provenance, "H100")
+        launch(
+            arm,
+            worker,
+            run_id,
+            1,
+            "",
+            gpu_seconds,
+            evaluation_seconds,
+            api_limit_usd,
+            first_grpo_seconds,
+            arm,
+            rollout_limit,
+            revision,
+            provenance,
+            "H100",
+        )
     launch("teacher_probe", teacher_probe, run_id, probe_api_limit_usd)
     for label, call in submit.items():
         try:
@@ -223,19 +268,26 @@ def paired_trial(
             out = root / label
             status = "timed_out" if isinstance(exc, (TimeoutError, modal.exception.FunctionTimeoutError)) else "failed"
             result[label] = {
-                "invocation_status": status, "error_type": type(exc).__name__,
+                "invocation_status": status,
+                "error_type": type(exc).__name__,
                 "last_worker_receipt": read_json(out / "worker_status.json"),
             }
             if label == "teacher_probe":
                 result[label].update(_probe_result(out, probe_api_limit_usd, status))
             else:
-                result[label].update({
-                    "candidate": read_json(out / "scores.json"), "teacher": usage_report(out / "teacher_usage.jsonl"),
-                    "evaluation_complete": False,
-                })
+                result[label].update(
+                    {
+                        "candidate": read_json(out / "scores.json"),
+                        "teacher": usage_report(out / "teacher_usage.jsonl"),
+                        "evaluation_complete": False,
+                    }
+                )
     volume.reload()
-    report = paired_report({name: result[name] for name in ("frozen", "continual")}, result["teacher_probe"],
-                           {name: call.object_id for name, call in submit.items()})
+    report = paired_report(
+        {name: result[name] for name in ("frozen", "continual")},
+        result["teacher_probe"],
+        {name: call.object_id for name, call in submit.items()},
+    )
     report["orchestrator_elapsed_seconds"] = time.monotonic() - started
     report["combined_openrouter_cap_usd"] = str(2 * Decimal(api_limit_usd) + Decimal(probe_api_limit_usd))
     write_json(root / "paired_report.json", report)
@@ -246,17 +298,25 @@ def paired_trial(
 
 @app.local_entrypoint()
 def main(
-    run_id: str, cycles: int = 2, baseline_run_id: str = "", gpu_seconds: int = 0,
-    evaluation_seconds: int = 0, api_limit_usd: str = "", first_grpo_seconds: int = 180,
-    paired: bool = False, rollout_limit: int = 56, probe_api_limit_usd: str = "",
+    run_id: str,
+    cycles: int = 2,
+    baseline_run_id: str = "",
+    gpu_seconds: int = 0,
+    evaluation_seconds: int = 0,
+    api_limit_usd: str = "",
+    first_grpo_seconds: int = 180,
+    paired: bool = False,
+    rollout_limit: int = 56,
+    probe_api_limit_usd: str = "",
 ) -> None:
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}", run_id) or cycles < 1:
         raise ValueError("Expected a lowercase run ID and a positive total cycle count")
     if not secrets:
         raise RuntimeError("Set POWERPCB_OPENROUTER_MODAL_SECRET or OPENROUTER_API_KEY before launching the run")
     if paired or baseline_run_id:
-        if baseline_run_id and (paired or run_id == baseline_run_id or
-                                not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}", baseline_run_id)):
+        if baseline_run_id and (
+            paired or run_id == baseline_run_id or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}", baseline_run_id)
+        ):
             raise ValueError("Use a distinct run ID for the experiment and a valid baseline run ID")
         if not 5 < evaluation_seconds < gpu_seconds - 5 or not 0 < first_grpo_seconds < gpu_seconds < 6900:
             raise ValueError("Supply GPU, evaluation, and first-update deadlines in seconds")
@@ -273,8 +333,15 @@ def main(
         from power_pcb.model_snapshot import GEMMA_REVISION
 
         paired_trial.with_options(timeout=gpu_seconds + 300).remote(
-            run_id, gpu_seconds, evaluation_seconds, api_limit_usd, first_grpo_seconds, rollout_limit,
-            probe_api_limit_usd, GEMMA_REVISION, _provenance(),
+            run_id,
+            gpu_seconds,
+            evaluation_seconds,
+            api_limit_usd,
+            first_grpo_seconds,
+            rollout_limit,
+            probe_api_limit_usd,
+            GEMMA_REVISION,
+            _provenance(),
         )
         return
     if probe_api_limit_usd:
@@ -284,8 +351,17 @@ def main(
         from power_pcb.model_snapshot import GEMMA_REVISION
 
         train.with_options(timeout=gpu_seconds).remote(
-            run_id, cycles, baseline_run_id, gpu_seconds, evaluation_seconds, api_limit_usd,
-            first_grpo_seconds, "historical", rollout_limit, GEMMA_REVISION, _provenance(),
+            run_id,
+            cycles,
+            baseline_run_id,
+            gpu_seconds,
+            evaluation_seconds,
+            api_limit_usd,
+            first_grpo_seconds,
+            "historical",
+            rollout_limit,
+            GEMMA_REVISION,
+            _provenance(),
         )
         return
     train.remote(run_id, cycles)

@@ -30,6 +30,7 @@ def metric(row: dict, key: str) -> str:
 
 def draw(root: Path, representative: str, case: dict, scopes: dict) -> str:
     import matplotlib
+
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
@@ -39,10 +40,20 @@ def draw(root: Path, representative: str, case: dict, scopes: dict) -> str:
     x = range(len(STAGES))
     for offset, name in zip((-0.25, 0, 0.25), names, strict=True):
         summary = scopes[name]
-        ax.bar([position + offset for position in x], [summary["stages"][key] for key in STAGES],
-               width=0.23, color=colors[name], label=f"{name} (n={summary['scored']})")
-    ax.set(xticks=list(x), xticklabels=("JSON", "Input bounds", "DRC", "ngspice", "All specs"),
-           ylim=(-0.5, case["expected_each"] + 0.5), ylabel="Questions", xlabel="Verification stage")
+        ax.bar(
+            [position + offset for position in x],
+            [summary["stages"][key] for key in STAGES],
+            width=0.23,
+            color=colors[name],
+            label=f"{name} (n={summary['scored']})",
+        )
+    ax.set(
+        xticks=list(x),
+        xticklabels=("JSON", "Input bounds", "DRC", "ngspice", "All specs"),
+        ylim=(-0.5, case["expected_each"] + 0.5),
+        ylabel="Questions",
+        xlabel="Verification stage",
+    )
     ax.grid(axis="y", alpha=0.3)
     ax.spines[["top", "right"]].set_visible(False)
     ax.legend(frameon=False, ncol=3)
@@ -93,7 +104,7 @@ def inline(path: Path) -> str:
     if not path.is_file():
         return ""
     raw = path.read_text()
-    return raw[raw.index("<svg"):]
+    return raw[raw.index("<svg") :]
 
 
 def training_reference(root: Path) -> str:
@@ -103,8 +114,9 @@ def training_reference(root: Path) -> str:
     paths = [root / "train-initial" / "seed_l1_12v_5v_3a"] + [
         root / entry["origin"] for entry in verified if entry["verified"]
     ]
-    path = next((entry for entry in paths if (entry / "waveform.csv").is_file()
-                 and (entry / "windows.json").is_file()), None)
+    path = next(
+        (entry for entry in paths if (entry / "waveform.csv").is_file() and (entry / "windows.json").is_file()), None
+    )
     if path is None:
         return ""
     spec = read(path / "spec.json")
@@ -130,12 +142,12 @@ def training_reference(root: Path) -> str:
     board = metrics["board"]
     return f"""
 <details><summary>探索で合格した訓練仕様の波形と測定区間</summary>
-<p>入力 {spec['vin_v']:g} V、出力目標 {spec['vout_target_v']:g} V、負荷 {spec['i_step_low_a']:g} A →
-{spec['i_step_high_a']:g} A。最大降下 {metric(metrics, 'droop_mv')} mV、
-リップル {metric(metrics, 'ripple_mvpp')} mVpp、面積 {board['area_mm2']:.2f} / {board['cap_mm2']:g} mm²。</p>
+<p>入力 {spec["vin_v"]:g} V、出力目標 {spec["vout_target_v"]:g} V、負荷 {spec["i_step_low_a"]:g} A →
+{spec["i_step_high_a"]:g} A。最大降下 {metric(metrics, "droop_mv")} mV、
+リップル {metric(metrics, "ripple_mvpp")} mVpp、面積 {board["area_mm2"]:.2f} / {board["cap_mm2"]:g} mm²。</p>
 {inline(filename)}
 <p>青の帯は定常リップルの測定区間、緑の帯は負荷ステップ後の過渡許容幅です。</p>
-{inline(path / 'board.svg')}
+{inline(path / "board.svg")}
 </details>"""
 
 
@@ -164,12 +176,15 @@ def render(root: Path) -> None:
     spec_ids = [row["problem_id"] for row in scopes["gemma-base"]["problems"]]
     paired = case["paired_gemma"]
     sft_only = set(paired["only_sft_passed"])
-    representative = max(spec_ids, key=lambda key: (
-        key in sft_only,
-        sum(bool(read(root / "final" / mode / key / "metrics.json").get("electrical")) for mode in scopes),
-        sum(read(root / "final" / mode / key / "metrics.json").get("status") == "scored" for mode in scopes),
-        sum((root / "final" / mode / key / "board.svg").is_file() for mode in scopes),
-    ))
+    representative = max(
+        spec_ids,
+        key=lambda key: (
+            key in sft_only,
+            sum(bool(read(root / "final" / mode / key / "metrics.json").get("electrical")) for mode in scopes),
+            sum(read(root / "final" / mode / key / "metrics.json").get("status") == "scored" for mode in scopes),
+            sum((root / "final" / mode / key / "board.svg").is_file() for mode in scopes),
+        ),
+    )
     (root / "representative-waveforms.svg").unlink(missing_ok=True)
     wave_note = draw(root, representative, case, scopes)
     spec = read(root / "final" / "gemma-base" / representative / "spec.json")
@@ -181,45 +196,68 @@ def render(root: Path) -> None:
 
     counts = table(
         ("方式", "全仕様合格 / 評価", "未着手", "着手・回答なし", "各段階の通過数"),
-        [(LABELS[label], f"{data['stages']['all_specs_passed']} / {data['scored']}",
-          data.get("unstarted", data["total"] - data["attempted"]),
-          data.get("attempted_without_answer", data["attempted"] - data["scored"]),
-          stages(data)) for label, data in scopes.items()],
+        [
+            (
+                LABELS[label],
+                f"{data['stages']['all_specs_passed']} / {data['scored']}",
+                data.get("unstarted", data["total"] - data["attempted"]),
+                data.get("attempted_without_answer", data["attempted"] - data["scored"]),
+                stages(data),
+            )
+            for label, data in scopes.items()
+        ],
     )
     physical = []
     for label in scopes:
         row = read(root / "final" / label / representative / "metrics.json")
         board = row.get("board")
-        area = f'{board["area_mm2"]:.2f} / {board["cap_mm2"]:g}' if board else "未計測"
+        area = f"{board['area_mm2']:.2f} / {board['cap_mm2']:g}" if board else "未計測"
         physical.append((LABELS[label], metric(row, "droop_mv"), metric(row, "ripple_mvpp"), area, design_failure(row)))
-    measures = table(("方式", "最大降下 / 上限 (mV)", "リップル / 上限 (mVpp)", "面積 / 上限 (mm²)", "残った違反"), physical)
+    measures = table(
+        ("方式", "最大降下 / 上限 (mV)", "リップル / 上限 (mVpp)", "面積 / 上限 (mm²)", "残った違反"), physical
+    )
     details = []
     for label, data in scopes.items():
-        rows = [(escape(row["problem_id"]), " → ".join("✓" if row.get("stages", {}).get(k) else "–" for k in STAGES),
-                 design_failure(row)) for row in data["problems"]]
-        details.append(f'<details><summary>{LABELS[label]} の各問</summary>{table(("問題","段階","違反"),rows)}</details>')
+        rows = [
+            (
+                escape(row["problem_id"]),
+                " → ".join("✓" if row.get("stages", {}).get(k) else "–" for k in STAGES),
+                design_failure(row),
+            )
+            for row in data["problems"]
+        ]
+        details.append(
+            f"<details><summary>{LABELS[label]} の各問</summary>{table(('問題', '段階', '違反'), rows)}</details>"
+        )
 
     dev = []
-    dev_total = max((read(root / "development" / name / "summary.json").get("total", 0)
-                     for name in ("gemma-base", "epoch-1", "epoch-2", "partial")), default=0)
+    dev_total = max(
+        (
+            read(root / "development" / name / "summary.json").get("total", 0)
+            for name in ("gemma-base", "epoch-1", "epoch-2", "partial")
+        ),
+        default=0,
+    )
     for name in ("gemma-base", "epoch-1", "epoch-2", "partial"):
         row = read(root / "development" / name / "summary.json")
         if row and row.get("mean_score") is not None:
-            dev.append((escape(name), f'{row["mean_score"]:.4f}', stages(row)))
+            dev.append((escape(name), f"{row['mean_score']:.4f}", stages(row)))
     dev_tables = table(("段階", "平均点", "各段階の通過数"), dev)
     compared = (
-        f'SFT 後だけ合格 {len(paired["only_sft_passed"])}問。元モデルだけ合格 '
-        f'{len(paired["only_base_passed"])}問。両方を採点できた問題は {paired["evaluated_both"]}問。'
+        f"SFT 後だけ合格 {len(paired['only_sft_passed'])}問。元モデルだけ合格 "
+        f"{len(paired['only_base_passed'])}問。両方を採点できた問題は {paired['evaluated_both']}問。"
     )
     matched = paired["evaluated_both"]
     if matched:
         base = paired["base_stages"]["valid_design_json"]
         sft = paired["sft_stages"]["valid_design_json"]
-        compared += f' 同じ {matched} 問で、許容範囲内の設計は {base}/{matched} → {sft}/{matched}。'
+        compared += f" 同じ {matched} 問で、許容範囲内の設計は {base}/{matched} → {sft}/{matched}。"
     missing = scopes["gemma-base"]["total"] - scopes["gemma-base"]["scored"]
     base_note = ""
     if missing and read(root / "base-unattempted.json").get("inflight_first_batch_excluded"):
-        base_note = f"<p>元の Gemma の未評価{missing}問は、初回の生成ジョブが時間切れとなり回答を保存できなかった問題です。</p>"
+        base_note = (
+            f"<p>元の Gemma の未評価{missing}問は、初回の生成ジョブが時間切れとなり回答を保存できなかった問題です。</p>"
+        )
     boards = []
     for label in scopes:
         svg = inline(root / "final" / label / representative / "board.svg")
@@ -253,7 +291,7 @@ figure {{margin:0}} figcaption {{font-weight:600}}
 {inline(root / "representative-waveforms.svg")}
 {wave_note}
 {training_reference(root)}
-<h2>開発評価{f' {dev_total}問' if dev_total else ''}</h2>
+<h2>開発評価{f" {dev_total}問" if dev_total else ""}</h2>
 {dev_tables}
 </main></html>"""
     (root / "report.html").write_text(html, encoding="utf-8")

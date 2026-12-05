@@ -215,9 +215,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "dashboard":
         run_dir = Path(args.run_dir)
         storage = RunStorage(run_dir)
-        out_path = storage.write_dashboard(
-            render_dashboard_html(run_dir, live_poll=not args.static_only)
-        )
+        out_path = storage.write_dashboard(render_dashboard_html(run_dir, live_poll=not args.static_only))
         print(f"[evolft] Wrote dashboard to {out_path}")
         if not args.static_only:
             serve_dashboard(run_dir, host=args.host, port=args.port)

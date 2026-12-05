@@ -34,8 +34,11 @@ def test_teacher_reserves_cost_and_records_actual_charge(monkeypatch, tmp_path):
     monkeypatch.setattr(OpenAICompatAdvisor, "_post", post)
     log = tmp_path / "usage.jsonl"
     advisor = BudgetedTeacher(
-        "https://openrouter.ai/api/v1", "test/model", "test-key",
-        limit=Decimal("0.0046"), ledger=log,
+        "https://openrouter.ai/api/v1",
+        "test/model",
+        "test-key",
+        limit=Decimal("0.0046"),
+        ledger=log,
     )
     body = {"messages": [{"role": "user", "content": "design"}], "provider": {}}
     advisor._post(body)
@@ -49,16 +52,23 @@ def test_teacher_reserves_cost_and_records_actual_charge(monkeypatch, tmp_path):
 
 def test_watchdog_records_the_active_grpo_phase(monkeypatch, tmp_path):
     trace = tmp_path / "trace.json"
-    trace.write_text(json.dumps({
-        "first_grpo_started": 100, "grpo_updates": 0,
-        "phases": [{"name": "grpo", "started": 100}, {"name": "grpo_backward", "started": 105}],
-    }))
+    trace.write_text(
+        json.dumps(
+            {
+                "first_grpo_started": 100,
+                "grpo_updates": 0,
+                "phases": [{"name": "grpo", "started": 100}, {"name": "grpo_backward", "started": 105}],
+            }
+        )
+    )
     monkeypatch.setattr(experiment_supervisor.time, "monotonic", lambda: 110)
     killed = []
     monkeypatch.setattr(experiment_supervisor, "_terminate", killed.append)
     child = SimpleNamespace(poll=lambda: None)
     stopped = experiment_supervisor._watch(
-        child, trace, {"total": 130, "training": 120, "first_grpo": 10, "sft": 5},
+        child,
+        trace,
+        {"total": 130, "training": 120, "first_grpo": 10, "sft": 5},
     )
     assert stopped["phase"] == "grpo_backward"
     assert stopped["reason"] == "first_grpo_update_timeout"
@@ -68,23 +78,32 @@ def test_watchdog_records_the_active_grpo_phase(monkeypatch, tmp_path):
 
 def test_paired_report_requires_saved_grpo_and_full_matched_scores():
     complete = {
-        "caps": {"gpu_seconds": 1080}, "gpu_name": "H100", "provenance_sha256": "sha",
-        "evaluation_protocol": {"seed": 42}, "evaluation_complete": True,
-        "timing": {"gpu_worker_elapsed_seconds": 100}, "teacher": {"known_cost_usd": "0.003"},
+        "caps": {"gpu_seconds": 1080},
+        "gpu_name": "H100",
+        "provenance_sha256": "sha",
+        "evaluation_protocol": {"seed": 42},
+        "evaluation_complete": True,
+        "timing": {"gpu_worker_elapsed_seconds": 100},
+        "teacher": {"known_cost_usd": "0.003"},
     }
     score = {"holdout": {"passed": 0, "mean_score": 0.05}, "ood": {"passed": 0, "mean_score": 0.1}}
     frozen = complete | {
-        "candidate_scored_adapter": "base", "updates": {"sft": 0, "grpo": 0}, "candidate": score,
+        "candidate_scored_adapter": "base",
+        "updates": {"sft": 0, "grpo": 0},
+        "candidate": score,
     }
     sft_only = complete | {
-        "candidate_scored_adapter": "sft_adapter", "updates": {"sft": 2, "grpo": 0}, "candidate": score,
+        "candidate_scored_adapter": "sft_adapter",
+        "updates": {"sft": 2, "grpo": 0},
+        "candidate": score,
     }
     arms = {"frozen": frozen, "continual": sft_only}
     incomplete = experiment_supervisor.paired_report(arms, {}, {})
     assert incomplete["status"] == "incomplete"
     assert "delta_continual_minus_frozen" not in incomplete
     arms["continual"] = sft_only | {
-        "candidate_scored_adapter": "grpo_adapter", "updates": {"sft": 2, "grpo": 1},
+        "candidate_scored_adapter": "grpo_adapter",
+        "updates": {"sft": 2, "grpo": 1},
         "candidate": score | {"holdout": {"passed": 1, "mean_score": 0.1}},
     }
     result = experiment_supervisor.paired_report(arms, {"usage": {"known_cost_usd": "0.050"}}, {})
@@ -125,7 +144,7 @@ def test_partial_pair_is_persisted_before_calling_the_second_arm(monkeypatch, tm
     teacher.answer = answer
     with pytest.raises(RuntimeError, match="interrupted"):
         experiment_examples.paired_probes(teacher, [("q", "a")], out)
-    pair, = json.loads(out.read_text())["pairs"]
+    (pair,) = json.loads(out.read_text())["pairs"]
     assert pair["without_examples"]["completion"] == "first answer"
     assert pair["without_examples"]["status"] == "scored"
     assert pair["with_examples"]["status"] == "started"
@@ -179,8 +198,7 @@ def test_evaluation_saves_first_completion_before_later_generation_fails(monkeyp
         experiment.evaluate(task, trainer, RunConfig(), trace, tmp_path, [], "base")
 
     first, second = (
-        json.loads((tmp_path / "evaluation" / "holdout" / case / "receipt.json").read_text())
-        for case in ("a", "b")
+        json.loads((tmp_path / "evaluation" / "holdout" / case / "receipt.json").read_text()) for case in ("a", "b")
     )
     assert first["status"] == "scored" and first["completion"] == "original completion"
     assert second["status"] == "started"
@@ -200,8 +218,11 @@ def test_demo_waveform_reproduces_the_reported_measurements(tmp_path):
     task = PowerPcbTask(backend="ngspice", snapshot_dir="")
     prompt, answer = verified_examples(task)[0]
     spec = replace(
-        get_seed_specs()[0], spec_id="sft_l1_12v_5v_3a",
-        max_transient_mv=220.0, v_ds_max_v=32.0, max_ripple_mv=45.0,
+        get_seed_specs()[0],
+        spec_id="sft_l1_12v_5v_3a",
+        max_transient_mv=220.0,
+        v_ds_max_v=32.0,
+        max_ripple_mv=45.0,
     )
     problem = Problem(id=spec.spec_id, prompt=prompt, metadata={"power_spec": spec.to_dict()})
     result = measure_answer(problem, answer, tmp_path)

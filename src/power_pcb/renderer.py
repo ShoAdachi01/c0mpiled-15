@@ -72,9 +72,7 @@ def _render_component_svg(
 
     # Pin-1 / polarity marker dot for FETs & Inductors
     if box.kind in ("fet", "inductor"):
-        out.append(
-            f'<circle cx="{_fmt(x + 5.5)}" cy="{_fmt(y + 5.5)}" r="2.2" fill="#facc15"/>'
-        )
+        out.append(f'<circle cx="{_fmt(x + 5.5)}" cy="{_fmt(y + 5.5)}" r="2.2" fill="#facc15"/>')
 
     # RefDes + electrical value
     font_ref = max(9, min(12, int(min(w, h) * 0.30)))
@@ -106,7 +104,7 @@ def _render_waveform_svg(
     out.append(
         f'<text x="{_fmt(x0 + 10)}" y="{_fmt(y0 + 18)}" fill="#e2e8f0" '
         f'font-family="system-ui,-apple-system,sans-serif" font-size="11" font-weight="600">'
-        f'Vout Waveform (Steady + Step Load)</text>'
+        f"Vout Waveform (Steady + Step Load)</text>"
     )
 
     sim = eval_out.sim
@@ -114,7 +112,7 @@ def _render_waveform_svg(
         out.append(
             f'<text x="{_fmt(x0 + w / 2)}" y="{_fmt(y0 + h / 2 + 4)}" text-anchor="middle" '
             f'fill="#94a3b8" font-family="system-ui,sans-serif" font-size="11">'
-            f'No SPICE waveform (stopped at {escape(eval_out.stage_reached)})</text>'
+            f"No SPICE waveform (stopped at {escape(eval_out.stage_reached)})</text>"
         )
         return out
 
@@ -179,16 +177,14 @@ def _render_waveform_svg(
     return out
 
 
-def _render_loss_bar_svg(
-    eval_out: EvaluationOutput, x0: float, y0: float, w: float, h: float
-) -> list[str]:
+def _render_loss_bar_svg(eval_out: EvaluationOutput, x0: float, y0: float, w: float, h: float) -> list[str]:
     """Render stacked power-loss breakdown bar."""
     out: list[str] = [
         f'<rect x="{_fmt(x0)}" y="{_fmt(y0)}" width="{_fmt(w)}" height="{_fmt(h)}" '
         f'rx="6" fill="#0f172a" stroke="#334155" stroke-width="1"/>',
         f'<text x="{_fmt(x0 + 10)}" y="{_fmt(y0 + 18)}" fill="#e2e8f0" '
         f'font-family="system-ui,sans-serif" font-size="11" font-weight="600">'
-        f'Power Loss Breakdown</text>',
+        f"Power Loss Breakdown</text>",
     ]
     sim = eval_out.sim
     if sim is None or not sim.converged or sim.losses.total_w <= 1e-6:
@@ -260,13 +256,12 @@ def render_pcb_svg(
         f'font-family="ui-monospace,monospace" font-size="11" font-weight="700">{escape(status_label[:22])}</text>',
         f'<text x="{W - 26}" y="38" text-anchor="end" fill="#f8fafc" '
         f'font-family="ui-monospace,monospace" font-size="16" font-weight="800">'
-        f'Score {eval_out.score:.3f}</text>',
+        f"Score {eval_out.score:.3f}</text>",
     ]
 
     # Left pane: PCB Canvas
     parts.append(
-        f'<rect x="12" y="64" width="{left_w - 16}" height="{H - 76}" rx="8" '
-        f'fill="#0b1120" stroke="#1e293b"/>'
+        f'<rect x="12" y="64" width="{left_w - 16}" height="{H - 76}" rx="8" fill="#0b1120" stroke="#1e293b"/>'
     )
 
     if design is not None and geom is not None:
@@ -302,9 +297,7 @@ def render_pcb_svg(
             gy += 5.0
 
         # Hot-loop polygon highlight
-        hl_pts = " ".join(
-            f"{ox + px * scale:.1f},{oy + py * scale:.1f}" for px, py in geom.hot_loop_polygon
-        )
+        hl_pts = " ".join(f"{ox + px * scale:.1f},{oy + py * scale:.1f}" for px, py in geom.hot_loop_polygon)
         parts.append(
             f'<polygon points="{hl_pts}" fill="#f59e0b" fill-opacity="0.22" '
             f'stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="5 3"/>'
@@ -348,21 +341,21 @@ def render_pcb_svg(
         parts.append(
             f'<text x="{_fmt(ox + bw_px / 2)}" y="{_fmt(oy - 10)}" text-anchor="middle" '
             f'fill="#fde047" font-family="ui-monospace,monospace" font-size="11">'
-            f'← {design.board_w_mm:.1f} mm →</text>'
+            f"← {design.board_w_mm:.1f} mm →</text>"
         )
         parts.append(
             f'<text x="{_fmt(ox - 12)}" y="{_fmt(oy + bh_px / 2)}" text-anchor="middle" '
             f'transform="rotate(-90 {_fmt(ox - 12)} {_fmt(oy + bh_px / 2)})" '
             f'fill="#fde047" font-family="ui-monospace,monospace" font-size="11">'
-            f'← {design.board_h_mm:.1f} mm →</text>'
+            f"← {design.board_h_mm:.1f} mm →</text>"
         )
 
         # PCB Legend footer
         parts.append(
             f'<text x="26" y="{H - 22}" fill="#94a3b8" font-family="ui-monospace,monospace" font-size="10">'
-            f'Topology: {escape(design.topology)} | f_sw: {design.f_sw_khz:.0f}kHz | '
-            f'HotLoop: {geom.hot_loop_area_mm2:.1f}mm² (L_par={geom.l_par_sw_nh:.1f}nH) | '
-            f'R_trace={geom.r_trace_mohm:.1f}mΩ</text>'
+            f"Topology: {escape(design.topology)} | f_sw: {design.f_sw_khz:.0f}kHz | "
+            f"HotLoop: {geom.hot_loop_area_mm2:.1f}mm² (L_par={geom.l_par_sw_nh:.1f}nH) | "
+            f"R_trace={geom.r_trace_mohm:.1f}mΩ</text>"
         )
     else:
         parts.append(
@@ -377,17 +370,57 @@ def render_pcb_svg(
     kpis: list[tuple[str, str, str, bool]] = []
     if sim and sim.converged and geom:
         kpis = [
-            ("損失モデルによる推定効率", f"{sim.efficiency * 100:.1f}%", f"target >= {spec.target_efficiency * 100:.0f}%", sim.efficiency >= spec.target_efficiency),
-            ("Ripple (pp)", f"{sim.ripple_mv_pp:.1f} mVpp", f"max {spec.max_ripple_mv:.0f} mV", sim.ripple_mv_pp <= spec.max_ripple_mv),
-            ("Step |ΔV| (max)", f"{max(sim.transient_drop_mv, sim.transient_overshoot_mv):.1f} mV", f"max {spec.max_transient_mv:.0f} mV", max(sim.transient_drop_mv, sim.transient_overshoot_mv) <= spec.max_transient_mv),
-            ("Vsw Peak", f"{sim.v_sw_peak_v:.1f} V", f"Vds_max {spec.v_ds_max_v:.0f} V", sim.v_sw_peak_v <= spec.v_ds_max_v),
-            ("Board Area", f"{geom.board_area_mm2:.0f} mm²", f"max {spec.max_area_mm2:.0f} mm²", geom.board_area_mm2 <= spec.max_area_mm2),
-            ("Power Density", f"{geom.power_density_w_per_cm2:.1f} W/cm²", f"Pout {spec.p_out_w:.1f} W", geom.drc_passed),
+            (
+                "損失モデルによる推定効率",
+                f"{sim.efficiency * 100:.1f}%",
+                f"target >= {spec.target_efficiency * 100:.0f}%",
+                sim.efficiency >= spec.target_efficiency,
+            ),
+            (
+                "Ripple (pp)",
+                f"{sim.ripple_mv_pp:.1f} mVpp",
+                f"max {spec.max_ripple_mv:.0f} mV",
+                sim.ripple_mv_pp <= spec.max_ripple_mv,
+            ),
+            (
+                "Step |ΔV| (max)",
+                f"{max(sim.transient_drop_mv, sim.transient_overshoot_mv):.1f} mV",
+                f"max {spec.max_transient_mv:.0f} mV",
+                max(sim.transient_drop_mv, sim.transient_overshoot_mv) <= spec.max_transient_mv,
+            ),
+            (
+                "Vsw Peak",
+                f"{sim.v_sw_peak_v:.1f} V",
+                f"Vds_max {spec.v_ds_max_v:.0f} V",
+                sim.v_sw_peak_v <= spec.v_ds_max_v,
+            ),
+            (
+                "Board Area",
+                f"{geom.board_area_mm2:.0f} mm²",
+                f"max {spec.max_area_mm2:.0f} mm²",
+                geom.board_area_mm2 <= spec.max_area_mm2,
+            ),
+            (
+                "Power Density",
+                f"{geom.power_density_w_per_cm2:.1f} W/cm²",
+                f"Pout {spec.p_out_w:.1f} W",
+                geom.drc_passed,
+            ),
         ]
     elif geom:
         kpis = [
-            ("DRC", "PASS" if geom.drc_passed else f"{len(geom.violations)} errs", f"stage={eval_out.stage_reached}", geom.drc_passed),
-            ("Board Area", f"{geom.board_area_mm2:.0f} mm²", f"max {spec.max_area_mm2:.0f} mm²", geom.board_area_mm2 <= spec.max_area_mm2),
+            (
+                "DRC",
+                "PASS" if geom.drc_passed else f"{len(geom.violations)} errs",
+                f"stage={eval_out.stage_reached}",
+                geom.drc_passed,
+            ),
+            (
+                "Board Area",
+                f"{geom.board_area_mm2:.0f} mm²",
+                f"max {spec.max_area_mm2:.0f} mm²",
+                geom.board_area_mm2 <= spec.max_area_mm2,
+            ),
             ("Hot Loop", f"{geom.hot_loop_area_mm2:.1f} mm²", f"L_par {geom.l_par_sw_nh:.1f} nH", True),
             ("Trace R", f"{geom.r_trace_mohm:.1f} mΩ", f"len {geom.total_trace_len_mm:.1f} mm", True),
         ]
@@ -454,7 +487,7 @@ def export_kicad_pcb(spec: PowerSpec, design: PcbDesign, geom: GeometryResult) -
     edges = [((0, 0), (w, 0)), ((w, 0), (w, h)), ((w, h), (0, h)), ((0, h), (0, 0))]
     for (x1, y1), (x2, y2) in edges:
         lines.append(
-            f'  (gr_line (start {x1:.3f} {y1:.3f}) (end {x2:.3f} {y2:.3f}) '
+            f"  (gr_line (start {x1:.3f} {y1:.3f}) (end {x2:.3f} {y2:.3f}) "
             f'(layer "Edge.Cuts") (stroke (width 0.15) (type solid)))'
         )
 
@@ -466,26 +499,28 @@ def export_kicad_pcb(spec: PowerSpec, design: PcbDesign, geom: GeometryResult) -
         hw, hh = box.w_mm / 2.0, box.h_mm / 2.0
         pad_w = max(0.6, box.w_mm * 0.22)
         pad_h = max(0.6, box.h_mm * 0.72)
-        lines.extend([
-            f'  (footprint "PowerPCB:{box.kind}_{box.name}" (layer "{cu_layer}")',
-            f"    (at {box.cx_mm:.3f} {box.cy_mm:.3f} {box.rot_deg})",
-            f'    (fp_text reference "{box.name}" (at 0 0) (layer "{silk_layer}") '
-            f"(effects (font (size 0.9 0.9) (thickness 0.15))))",
-            f'    (fp_rect (start {-hw:.3f} {-hh:.3f}) (end {hw:.3f} {hh:.3f}) '
-            f'(layer "{crtyd_layer}") (stroke (width 0.12) (type solid)))',
-            f'    (pad "1" smd rect (at {-hw + pad_w / 2:.3f} 0) (size {pad_w:.3f} {pad_h:.3f}) '
-            f'(layers "{cu_layer}"))',
-            f'    (pad "2" smd rect (at {hw - pad_w / 2:.3f} 0) (size {pad_w:.3f} {pad_h:.3f}) '
-            f'(layers "{cu_layer}"))',
-            "  )",
-        ])
+        lines.extend(
+            [
+                f'  (footprint "PowerPCB:{box.kind}_{box.name}" (layer "{cu_layer}")',
+                f"    (at {box.cx_mm:.3f} {box.cy_mm:.3f} {box.rot_deg})",
+                f'    (fp_text reference "{box.name}" (at 0 0) (layer "{silk_layer}") '
+                f"(effects (font (size 0.9 0.9) (thickness 0.15))))",
+                f"    (fp_rect (start {-hw:.3f} {-hh:.3f}) (end {hw:.3f} {hh:.3f}) "
+                f'(layer "{crtyd_layer}") (stroke (width 0.12) (type solid)))',
+                f'    (pad "1" smd rect (at {-hw + pad_w / 2:.3f} 0) (size {pad_w:.3f} {pad_h:.3f}) '
+                f'(layers "{cu_layer}"))',
+                f'    (pad "2" smd rect (at {hw - pad_w / 2:.3f} 0) (size {pad_w:.3f} {pad_h:.3f}) '
+                f'(layers "{cu_layer}"))',
+                "  )",
+            ]
+        )
 
     # Copper traces
     for seg in geom.traces:
         layer = "F.Cu" if seg.layer == "top" else "B.Cu"
         nid = net_ids.get(seg.net, 0)
         lines.append(
-            f'  (segment (start {seg.x1_mm:.3f} {seg.y1_mm:.3f}) (end {seg.x2_mm:.3f} {seg.y2_mm:.3f}) '
+            f"  (segment (start {seg.x1_mm:.3f} {seg.y1_mm:.3f}) (end {seg.x2_mm:.3f} {seg.y2_mm:.3f}) "
             f'(width {seg.width_mm:.3f}) (layer "{layer}") (net {nid}))'
         )
 
@@ -530,9 +565,7 @@ class SnapshotLogger:
         prev_best = self._best_scores.get(spec.spec_id, -1.0)
         is_new_best = eval_out.score > prev_best + 1e-4
         should_save = (
-            force
-            or (self.save_on_new_best and is_new_best)
-            or (self.every_n > 0 and self._counter % self.every_n == 0)
+            force or (self.save_on_new_best and is_new_best) or (self.every_n > 0 and self._counter % self.every_n == 0)
         )
         if not should_save:
             return None
@@ -549,21 +582,21 @@ class SnapshotLogger:
 
         title = f"{tag + ' | ' if tag else ''}Step {self._counter} — {spec.name}"
         svg_path.write_text(render_pcb_svg(spec, eval_out, title=title), encoding="utf-8")
-        kicad_path.write_text(
-            export_kicad_pcb(spec, eval_out.design, eval_out.geometry), encoding="utf-8"
-        )
+        kicad_path.write_text(export_kicad_pcb(spec, eval_out.design, eval_out.geometry), encoding="utf-8")
 
-        self._records.append({
-            "step": self._counter,
-            "tag": tag,
-            "spec_id": spec.spec_id,
-            "score": eval_out.score,
-            "passed": eval_out.passed,
-            "reason": eval_out.reason,
-            "svg": svg_path.name,
-            "kicad_pcb": kicad_path.name,
-            "is_new_best": is_new_best,
-        })
+        self._records.append(
+            {
+                "step": self._counter,
+                "tag": tag,
+                "spec_id": spec.spec_id,
+                "score": eval_out.score,
+                "passed": eval_out.passed,
+                "reason": eval_out.reason,
+                "svg": svg_path.name,
+                "kicad_pcb": kicad_path.name,
+                "is_new_best": is_new_best,
+            }
+        )
         self._write_gallery()
         return svg_path
 
@@ -577,7 +610,7 @@ class SnapshotLogger:
             cards.append(
                 f'<div class="card">'
                 f'<div class="meta"><b>{escape(badge)}</b> · {escape(rec["spec_id"])} · '
-                f'Score: <b>{rec["score"]:.3f}</b> ({escape(rec["reason"])}) · '
+                f"Score: <b>{rec['score']:.3f}</b> ({escape(rec['reason'])}) · "
                 f'<a href="{escape(rec["kicad_pcb"])}" download>Download .kicad_pcb</a></div>'
                 f'<img src="{escape(rec["svg"])}" loading="lazy"/>'
                 f"</div>"
@@ -589,8 +622,6 @@ class SnapshotLogger:
             ".card{background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:12px;margin-bottom:18px}"
             ".meta{font-size:13px;margin-bottom:8px;color:#cbd5e1} a{color:#38bdf8}"
             "img{width:100%;max-width:1020px;border-radius:6px;display:block}</style></head><body>"
-            "<h1>PowerPCB Evolution Gallery (Latest First)</h1>"
-            + "\n".join(cards)
-            + "</body></html>"
+            "<h1>PowerPCB Evolution Gallery (Latest First)</h1>" + "\n".join(cards) + "</body></html>"
         )
         (self.snapshot_dir / "index.html").write_text(html, encoding="utf-8")

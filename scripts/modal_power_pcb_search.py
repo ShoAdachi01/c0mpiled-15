@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 app = modal.App("powerpcb-one-shot-cpu-search")
 volume = modal.Volume.from_name("evolft-power-pcb-a100")
 image = (
-    modal.Image.debian_slim(python_version="3.12").apt_install("ngspice")
+    modal.Image.debian_slim(python_version="3.12")
+    .apt_install("ngspice")
     .env({"PYTHONPATH": "/opt/evolft/src"})
     .add_local_dir(ROOT / "src", remote_path="/opt/evolft/src")
 )
@@ -18,7 +19,12 @@ image = (
 
 @app.function(image=image, cpu=1, memory=1024, timeout=300, volumes={"/data": volume})
 def search(
-    spec_data: dict, raw_candidates: str, run_id: str, branch: int, cutoff: float, phase: str,
+    spec_data: dict,
+    raw_candidates: str,
+    run_id: str,
+    branch: int,
+    cutoff: float,
+    phase: str,
 ) -> dict:
     import json
     import subprocess
@@ -52,6 +58,7 @@ def search(
 def main(run_id: str, candidate_dir: str, cutoff: float, phase: str = "initial-modal") -> None:
     import sys
     import time
+
     sys.path.insert(0, str(ROOT / "src"))
     from power_pcb.benchmarks import get_seed_specs
     from power_pcb.one_shot.search import extra_training_specs
@@ -60,9 +67,9 @@ def main(run_id: str, candidate_dir: str, cutoff: float, phase: str = "initial-m
         raise TimeoutError("CPU search launch window expired")
     if phase == "initial-modal":
         queue = [
-            (spec.to_dict(), (Path(candidate_dir) / (spec.spec_id + ".txt")).read_text(),
-             run_id, branch, cutoff, phase)
-            for spec in get_seed_specs()[:3] for branch in (0, 1)
+            (spec.to_dict(), (Path(candidate_dir) / (spec.spec_id + ".txt")).read_text(), run_id, branch, cutoff, phase)
+            for spec in get_seed_specs()[:3]
+            for branch in (0, 1)
         ]
     elif phase == "expanded-modal":
         queue = [(spec.to_dict(), "", run_id, 2, cutoff, phase) for spec in extra_training_specs(48)[24:]]
