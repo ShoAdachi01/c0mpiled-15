@@ -13,7 +13,6 @@ image = (
     modal.Image.debian_slim(python_version="3.12").apt_install("ngspice")
     .env({"PYTHONPATH": "/opt/evolft/src"})
     .add_local_dir(ROOT / "src", remote_path="/opt/evolft/src")
-    .add_local_file(ROOT / "scripts/power_pcb_find_designs.py", remote_path="/opt/evolft/src/power_pcb_cpu_search.py")
 )
 
 
@@ -26,8 +25,7 @@ def search(
     import tempfile
     import time
 
-    from power_pcb_cpu_search import solve
-
+    from power_pcb.one_shot.search import solve
     from power_pcb.schema import PowerSpec, _extract_json_blob
 
     spec = PowerSpec.from_dict(spec_data)
@@ -55,9 +53,8 @@ def main(run_id: str, candidate_dir: str, cutoff: float, phase: str = "initial-m
     import sys
     import time
     sys.path.insert(0, str(ROOT / "src"))
-    from power_pcb_find_designs import extra_training_specs
-
     from power_pcb.benchmarks import get_seed_specs
+    from power_pcb.one_shot.search import extra_training_specs
 
     if cutoff <= time.time():
         raise TimeoutError("CPU search launch window expired")

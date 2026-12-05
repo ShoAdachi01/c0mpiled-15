@@ -20,9 +20,8 @@ from pathlib import Path
 from shutil import copy2
 from uuid import uuid4
 
-import power_pcb_one_shot_results as results
-
 from power_pcb.experiment_trace import write_json
+from power_pcb.one_shot import results
 
 REPO = Path(__file__).resolve().parents[1]
 ACTIVE = {"submitted", "running"}
@@ -55,7 +54,7 @@ def read_json(path: Path) -> dict:
 
 
 def check_sources(root: Path, manifest: dict) -> None:
-    protocol = Path(results.__file__).resolve().parents[1] / "src/power_pcb/one_shot_protocol.py"
+    protocol = REPO / "src/power_pcb/one_shot/protocol.py"
     if sha256(protocol.read_bytes()).hexdigest() != manifest["protocol_sha256"]:
         raise RuntimeError("Run protocol changed since sealing")
     prompt = (root / "system-prompt.txt").read_bytes()
@@ -263,7 +262,7 @@ def prepare_training(root: Path, training_roots: list[Path]) -> dict:
 def snapshot_sources(root: Path, manifest: dict) -> None:
     destination = root / "verifier-source"
     hashes = manifest["source_sha256"] | manifest["verifier_sha256"] | {
-        "src/power_pcb/one_shot_protocol.py": manifest["protocol_sha256"],
+        "src/power_pcb/one_shot/protocol.py": manifest["protocol_sha256"],
     }
     for name, digest in hashes.items():
         path = destination / name

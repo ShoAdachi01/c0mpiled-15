@@ -166,8 +166,6 @@ def freeze(
     git_base = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
     sources = (
         "pyproject.toml", "uv.lock", "scripts/modal_power_pcb_one_shot.py", "scripts/modal_power_pcb_search.py",
-        "scripts/power_pcb_find_designs.py", "scripts/power_pcb_one_shot_results.py",
-        "scripts/power_pcb_one_shot_report.py", "scripts/power_pcb_placement_ablation.py",
         "scripts/run_power_pcb_one_shot.py",
         *(path.relative_to(repo).as_posix() for path in sorted((repo / "src").rglob("*.py"))),
     )
@@ -207,7 +205,7 @@ def freeze(
         "excluded_training_specs_sha256": sha256(_json_bytes([spec.to_dict() for spec in training_specs])).hexdigest(),
         "final_shards": [[spec.spec_id for spec in shard_specs(specs, shard)] for shard in range(3)],
         "feasibility": {"verified": len(witnesses), "witness_sha256": sha256(witness_data).hexdigest()},
-        "protocol_sha256": source_digests["src/power_pcb/one_shot_protocol.py"],
+        "protocol_sha256": source_digests["src/power_pcb/one_shot/protocol.py"],
         "git_base": git_base,
         "verifier_sha256": {path: source_digests[path] for path in verifier},
         "source_sha256": source_digests,

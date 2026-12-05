@@ -108,7 +108,7 @@ def test_make_call_builds_h100_generation_args_without_remote_execution(worker, 
 
 def test_strict_dispatch_checks_sources_development_and_selection(worker, tmp_path):
     from power_pcb.model_snapshot import GEMMA_REVISION
-    from power_pcb.one_shot_protocol import BASE_MODEL
+    from power_pcb.one_shot.protocol import BASE_MODEL
 
     system = b"example system"
     specs = json.dumps([{"spec_id": "case-1"}]).encode()
@@ -116,7 +116,7 @@ def test_strict_dispatch_checks_sources_development_and_selection(worker, tmp_pa
     (tmp_path / "sealed-final-specs.json").write_bytes(specs)
     development = tmp_path / "development-specs.json"
     development.write_bytes(specs)
-    protocol_path = worker.ROOT / "src/power_pcb/one_shot_protocol.py"
+    protocol_path = worker.ROOT / "src/power_pcb/one_shot/protocol.py"
     manifest = {
         "protocol_version": 2,
         "base_and_sft": {"model": BASE_MODEL, "revision": GEMMA_REVISION},

@@ -214,7 +214,7 @@ def _trainer(system: str, revision: str | None):
     from evolft.trainer import build_trainer
     from evolft.types import RunConfig
     from power_pcb.model_snapshot import model_snapshot
-    from power_pcb.one_shot_protocol import BASE_MODEL
+    from power_pcb.one_shot.protocol import BASE_MODEL
     from power_pcb.task import PowerPcbTask
 
     config = RunConfig(
@@ -400,7 +400,7 @@ def _messages(system: str, spec_data: dict, strict: bool) -> list[dict]:
 
     spec = PowerSpec.from_dict(spec_data)
     if strict:
-        from power_pcb.one_shot_protocol import format_one_shot_prompt
+        from power_pcb.one_shot.protocol import format_one_shot_prompt
 
         prompt = format_one_shot_prompt(spec)
     else:
@@ -479,7 +479,7 @@ def frontier(run_id: str, system: str, specs: list[dict], deadline: float, job: 
     from decimal import Decimal
 
     from power_pcb.experiment_budget import BudgetedTeacher
-    from power_pcb.one_shot_protocol import FRONTIER_MODEL
+    from power_pcb.one_shot.protocol import FRONTIER_MODEL
 
     with WorkerProgress(run_id, job).track() as progress:
         target = _out(run_id) / "sealed" / "fixed-frontier"
@@ -567,7 +567,7 @@ def make_call(
 
     sys.path.insert(0, str(ROOT / "src"))
     from power_pcb.benchmarks import get_audit_specs, get_holdout_specs
-    from power_pcb.one_shot_protocol import BASE_MODEL
+    from power_pcb.one_shot.protocol import BASE_MODEL
 
     slug = r"[a-z0-9][a-z0-9-]*"
     attempt_id = attempt_id or uuid4().hex
@@ -598,7 +598,7 @@ def make_call(
         ):
             raise ValueError("Strict protocol requires the declared Gemma model and an exact revision")
         hashes = {**manifest["source_sha256"], **manifest["verifier_sha256"],
-                  "src/power_pcb/one_shot_protocol.py": manifest["protocol_sha256"]}
+                  "src/power_pcb/one_shot/protocol.py": manifest["protocol_sha256"]}
         for filename, expected in hashes.items():
             if sha256((ROOT / filename).read_bytes()).hexdigest() != expected:
                 raise ValueError(f"Frozen source has changed: {filename}")
