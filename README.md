@@ -2,6 +2,8 @@
 
 **Continuous Post-Training Software Factory for Data-Center Power PCB Optimization**
 
+![evolft × PowerPCB 3D Demo](image.png)
+
 ---
 
 ## 1. The Problem
