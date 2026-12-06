@@ -7,8 +7,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from power_pcb import one_shot_protocol as protocol
 from power_pcb.benchmarks import get_seed_specs
+from power_pcb.one_shot import protocol
 
 
 @pytest.mark.skipif(shutil.which("ngspice") is None, reason="ngspice is not installed")
@@ -47,10 +47,8 @@ def test_seal_rejects_witnesses_inside_repo(tmp_path):
 
 @pytest.mark.skipif(shutil.which("ngspice") is None, reason="ngspice is not installed")
 def test_placement_ablation_keeps_model_circuit_and_board(monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
-    from power_pcb_find_designs import _initial
-    from power_pcb_placement_ablation import place_model_circuit
-
+    from power_pcb.one_shot.ablation import place_model_circuit
+    from power_pcb.one_shot.search import _initial
     from power_pcb.schema import parse_design_json
     from power_pcb.scoring import evaluate_design
 
@@ -68,8 +66,7 @@ def test_placement_ablation_keeps_model_circuit_and_board(monkeypatch):
 
 
 def test_placement_ablation_preserves_partial_output_and_reuses_complete_results(tmp_path, monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
-    import power_pcb_placement_ablation as ablation
+    from power_pcb.one_shot import ablation
 
     model = "epoch-1"
     spec = get_seed_specs()[0]

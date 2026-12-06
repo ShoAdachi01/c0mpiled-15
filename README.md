@@ -37,8 +37,9 @@
 
 1. **(a) Spec & Seed Intake (`src/power_pcb/benchmarks.py`):** Supplies `PowerSpec` targets and non-regression holdout anchors.
 2. **(b) Exploration & Buffer (`src/evolft/engine.py`, `advisor.py`, `buffer.py`):** Frontier retries with `verify()` feedback while Local Champion samples rollouts into GRPO + SFT pools.
-3. **(c) Fine-Tuning & LoRA Soup (`src/evolft/trainer.py`, `evaluator.py`):** Runs SFT bridge + GRPO/DPO and tests LoRA blends (`1.0, 0.5, 0.25`) against the Tier 1 Holdout Gate.
+3. **(c) Fine-Tuning & LoRA Soup (`src/evolft/trainer/`, `evaluator.py`):** Runs SFT bridge + GRPO/DPO and tests LoRA blends (`1.0, 0.5, 0.25`) against the Tier 1 Holdout Gate.
 4. **(d) Verification Cascade (`src/power_pcb/`):** Executes DRC + SPICE/ODE simulation and exports `.kicad_pcb`, `.svg`, and `.glb` artifacts.
+5. **(e) Sealed One-Shot Evaluation (`src/power_pcb/one_shot/`):** Seals held-back specs, searches designs, scores model answers, and renders the report. `scripts/` holds thin CLI and Modal entry points.
 
 ---
 

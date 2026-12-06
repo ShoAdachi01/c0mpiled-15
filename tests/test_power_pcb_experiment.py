@@ -229,7 +229,7 @@ def test_demo_waveform_reproduces_the_reported_measurements(tmp_path):
 
 def test_held_back_protocol_is_distinct_and_seeded():
     from power_pcb.benchmarks import get_audit_specs, get_holdout_specs, get_seed_specs
-    from power_pcb.one_shot_protocol import final_specs, near_training_spec
+    from power_pcb.one_shot.protocol import final_specs, near_training_spec
 
     cases = final_specs()
     existing = get_seed_specs() + get_holdout_specs() + get_audit_specs()
