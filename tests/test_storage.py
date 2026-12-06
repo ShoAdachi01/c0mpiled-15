@@ -18,24 +18,37 @@ def test_run_artifacts_round_trip_without_credentials(tmp_path: Path) -> None:
     config = RunConfig(trainer="mock", run_dir=str(tmp_path), frontier_api_key="secret")
     buffer = TrainingBuffer(explore_progress={"cycle": 1, "explore_rounds": 2})
     record = GenerationRecord(
-        generation=1, timestamp="2026-01-01", trainer_mode="mock", model_name="test",
-        num_train_problems=0, train_mean_reward=0, train_pass_rate=0,
-        champion_score_before=.5, challenger_score=None, promoted=False,
-        gate_reason="insufficient_training_data", top_failure_reasons=[("mismatch", 2)],
+        generation=1,
+        timestamp="2026-01-01",
+        trainer_mode="mock",
+        model_name="test",
+        num_train_problems=0,
+        train_mean_reward=0,
+        train_pass_rate=0,
+        champion_score_before=0.5,
+        challenger_score=None,
+        promoted=False,
+        gate_reason="insufficient_training_data",
+        top_failure_reasons=[("mismatch", 2)],
     )
     storage.save_config(config)
-    storage.save_state({"current_generation": 1, "champion_score": .5})
+    storage.save_state({"current_generation": 1, "champion_score": 0.5})
     storage.save_buffer(buffer)
     storage.append_generation(record)
     storage.append_generation(record)
     storage.write_dashboard("<h1>Dashboard</h1>")
 
     assert {path.name for path in tmp_path.iterdir()} == {
-        "config.json", "state.json", "buffer.json", "ledger.jsonl", "adapters", "dashboard.html",
+        "config.json",
+        "state.json",
+        "buffer.json",
+        "ledger.jsonl",
+        "adapters",
+        "dashboard.html",
     }
     assert storage.load_config().to_dict() == config.to_dict()
     assert "secret" not in storage.config_path.read_text()
-    assert storage.load_state() == {"current_generation": 1, "champion_score": .5}
+    assert storage.load_state() == {"current_generation": 1, "champion_score": 0.5}
     assert storage.load_buffer() == buffer
     assert storage.load_generations() == [record]
     assert len(storage.ledger_path.read_text().splitlines()) == 1
@@ -68,4 +81,4 @@ def test_committed_cycle_can_replay_buffer_and_ledger_writes(tmp_path: Path, mon
     assert storage.load_generations()[0].promoted
 
     adapter = tmp_path / state["champion_adapter_path"] / "mock_adapter.json"
-    assert json.loads(adapter.read_text())["skill"] > .35
+    assert json.loads(adapter.read_text())["skill"] > 0.35

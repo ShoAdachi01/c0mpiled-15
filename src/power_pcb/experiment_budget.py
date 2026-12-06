@@ -74,27 +74,37 @@ class BudgetedTeacher(OpenAICompatAdvisor):
         with self.lock:
             self.spent += cost
             self.reserved -= ceiling
-            self._write({
-                "call": call, "id": payload.get("id"), "cost_usd": str(cost),
-                "prompt_tokens": usage.get("prompt_tokens"),
-                "completion_tokens": usage.get("completion_tokens"),
-                "reasoning_tokens": (usage.get("completion_tokens_details") or {}).get("reasoning_tokens"),
-            })
+            self._write(
+                {
+                    "call": call,
+                    "id": payload.get("id"),
+                    "cost_usd": str(cost),
+                    "prompt_tokens": usage.get("prompt_tokens"),
+                    "completion_tokens": usage.get("completion_tokens"),
+                    "reasoning_tokens": (usage.get("completion_tokens_details") or {}).get("reasoning_tokens"),
+                }
+            )
             if cost > ceiling:
                 self.calls = 27
                 raise _FrontierRequestError("OpenRouter charge exceeded the reserved estimate")
         return payload
 
     def answer(
-        self, task: TaskSpec, problem: Problem, examples: list[tuple[str, str]],
-        verify, retries: int,
+        self,
+        task: TaskSpec,
+        problem: Problem,
+        examples: list[tuple[str, str]],
+        verify,
+        retries: int,
     ) -> tuple[str, VerifyResult]:
         messages = [{"role": "system", "content": task.system_prompt}]
         for prompt, completion in examples:
-            messages.extend([
-                {"role": "user", "content": prompt},
-                {"role": "assistant", "content": completion},
-            ])
+            messages.extend(
+                [
+                    {"role": "user", "content": prompt},
+                    {"role": "assistant", "content": completion},
+                ]
+            )
         messages.append({"role": "user", "content": problem.prompt})
         completion = ""
         result = VerifyResult(False, 0.0, "frontier_api_error")
@@ -118,12 +128,17 @@ class BudgetedTeacher(OpenAICompatAdvisor):
                 "reason": result.reason,
                 **result.details.get("retry_feedback", {}),
             }
-            messages.extend([
-                {"role": "assistant", "content": completion},
-                {"role": "user", "content": "Revise your design using this verifier result. "
-                 "Shifts are signed mm. Null means the footprint cannot fit on that axis. "
-                 + json.dumps(feedback)},
-            ])
+            messages.extend(
+                [
+                    {"role": "assistant", "content": completion},
+                    {
+                        "role": "user",
+                        "content": "Revise your design using this verifier result. "
+                        "Shifts are signed mm. Null means the footprint cannot fit on that axis. "
+                        + json.dumps(feedback),
+                    },
+                ]
+            )
         return completion, result
 
     def solve(self, task, problem, verify_fn, max_retries=2):

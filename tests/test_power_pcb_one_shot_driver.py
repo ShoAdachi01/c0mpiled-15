@@ -39,14 +39,22 @@ def test_poll_pending_is_not_a_terminal_failure(driver, tmp_path):
     )
     run = driver.Run(tmp_path, "test-run", 45, None, None, modal)
     for key in calls:
-        driver.write_json(run.receipts / f"{key}.json", {
-            "key": key, "attempt_id": key, "call_id": key, "status": "submitted",
-        })
+        driver.write_json(
+            run.receipts / f"{key}.json",
+            {
+                "key": key,
+                "attempt_id": key,
+                "call_id": key,
+                "status": "submitted",
+            },
+        )
 
     run.refresh()
 
     assert {row["key"]: row["status"] for row in run.records()} == {
-        "pending": "submitted", "timed_out": "timed_out", "done": "completed",
+        "pending": "submitted",
+        "timed_out": "timed_out",
+        "done": "completed",
     }
     assert driver.read_json(run.receipts / "done.json")["result"] == {"saved": 4}
     assert driver.Run(tmp_path, "test-run", 180, None, None, modal).window == run.window
@@ -70,9 +78,16 @@ def test_uncertain_submission_is_not_relaunched(driver, tmp_path):
 
 def test_missing_result_distinguishes_started_from_unstarted(driver, tmp_path):
     specs = get_seed_specs()[:2]
-    report = driver.results.assess(tmp_path, "gemma", {
-        "receipts": [{"id": specs[0].spec_id, "state": "started"}],
-    }, specs, "final", strict=True)
+    report = driver.results.assess(
+        tmp_path,
+        "gemma",
+        {
+            "receipts": [{"id": specs[0].spec_id, "state": "started"}],
+        },
+        specs,
+        "final",
+        strict=True,
+    )
 
     assert report["unstarted"] == 1
     assert report["attempted_without_answer"] == 1
@@ -84,8 +99,12 @@ def test_development_merit_uses_violation_magnitude_before_update_count(driver):
     def observation(overlap_area):
         return {
             "stages": {"all_specs_passed": 0, "ngspice_converged": 0, "drc_passed": 0, "valid_design_json": 2},
-            "drc_severity": {"violation_count": 10, "out_of_bounds_mm": 1,
-                             "overlap_area_mm2": overlap_area, "clearance_shortfall_mm": 2},
+            "drc_severity": {
+                "violation_count": 10,
+                "out_of_bounds_mm": 1,
+                "overlap_area_mm2": overlap_area,
+                "clearance_shortfall_mm": 2,
+            },
             "mean_score": 0.068,
         }
 

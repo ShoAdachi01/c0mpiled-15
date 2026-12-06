@@ -66,9 +66,7 @@ def _package_workspace(repo_root: Path, out_tar: Path) -> None:
                 arcname=rel,
                 filter=lambda tarinfo: (
                     None
-                    if "__pycache__" in tarinfo.name
-                    or tarinfo.name.endswith(".pyc")
-                    or "/.git" in tarinfo.name
+                    if "__pycache__" in tarinfo.name or tarinfo.name.endswith(".pyc") or "/.git" in tarinfo.name
                     else tarinfo
                 ),
             )
@@ -224,9 +222,7 @@ print(f"[colab-package] Packed {{out_tar}} ({{os.path.getsize(out_tar)}} bytes)"
 
             print("[evolft] Starting Continuous FT Loop on Colab GPU...")
             entrypoint = root / "scripts" / "colab_entrypoint.py"
-            snapshot_dir = os.environ.get(
-                "POWER_PCB_SNAPSHOT_DIR", f"{remote_config.run_dir}/pcb_snapshots"
-            )
+            snapshot_dir = os.environ.get("POWER_PCB_SNAPSHOT_DIR", f"{remote_config.run_dir}/pcb_snapshots")
             backend_args = ["--env", "POWER_PCB_BACKEND=ngspice"] if is_power_pcb else []
             _run_colab_cmd(
                 [
@@ -251,9 +247,7 @@ print(f"[colab-package] Packed {{out_tar}} ({{os.path.getsize(out_tar)}} bytes)"
                 ["exec", "-s", session, "--timeout", "0", "-f", str(package_py)],
                 stream_output=True,
             )
-            _run_colab_cmd(
-                ["download", "-s", session, "/content/evolft_artifacts.tar.gz", str(artifacts_tar)]
-            )
+            _run_colab_cmd(["download", "-s", session, "/content/evolft_artifacts.tar.gz", str(artifacts_tar)])
 
             with tarfile.open(artifacts_tar, "r:gz") as tf:
                 tf.extractall(local_run_dir, filter="data")
@@ -265,8 +259,7 @@ print(f"[colab-package] Packed {{out_tar}} ({{os.path.getsize(out_tar)}} bytes)"
                 stop_res = _run_colab_cmd(["stop", "-s", session], check=False)
                 if stop_res.returncode != 0:
                     print(
-                        f"[evolft] Warning: failed to stop session '{session}': "
-                        f"{stop_res.stderr or stop_res.stdout}",
+                        f"[evolft] Warning: failed to stop session '{session}': {stop_res.stderr or stop_res.stdout}",
                         file=sys.stderr,
                     )
 

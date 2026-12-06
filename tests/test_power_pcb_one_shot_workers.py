@@ -50,9 +50,15 @@ def test_answer_resume_reconciles_per_case_write_before_aggregate(worker, tmp_pa
     specs = [{"spec_id": "case-1"}]
     store = worker.AnswerStore(target, specs, {})
     store.begin("case-1")
-    (target / "answers" / "case-1.json").write_text(json.dumps({
-        "id": "case-1", "completion": "saved", "finished_at": 123.0,
-    }))
+    (target / "answers" / "case-1.json").write_text(
+        json.dumps(
+            {
+                "id": "case-1",
+                "completion": "saved",
+                "finished_at": 123.0,
+            }
+        )
+    )
 
     resumed = worker.AnswerStore(target, specs, {})
     assert resumed.receipts["case-1"]["state"] == "completed"
@@ -87,18 +93,23 @@ def test_make_call_builds_h100_generation_args_without_remote_execution(worker, 
     specs = json.dumps([{"spec_id": str(index)} for index in range(12)]).encode()
     (tmp_path / "system-prompt.txt").write_bytes(system)
     (tmp_path / "sealed-final-specs.json").write_bytes(specs)
-    (tmp_path / "manifest.json").write_text(json.dumps({
-        "base_and_sft": {},
-        "system_prompt_sha256": sha256(system).hexdigest(),
-        "sealed_specs_sha256": sha256(specs).hexdigest(),
-    }))
+    (tmp_path / "manifest.json").write_text(
+        json.dumps(
+            {
+                "base_and_sft": {},
+                "system_prompt_sha256": sha256(system).hexdigest(),
+                "sealed_specs_sha256": sha256(specs).hexdigest(),
+            }
+        )
+    )
     deadline = time.time() + 300
     with pytest.raises(ValueError, match="never attempted"):
         worker.make_call("new-run", "base-final", str(tmp_path), deadline, shard=1)
     receipt = tmp_path / "base-unattempted.json"
     receipt.write_text(json.dumps({"known_unattempted_shards": [1]}))
-    _, args = worker.make_call("new-run", "base-final", str(tmp_path), deadline, shard=1,
-                               attempt_id="example", selection=str(receipt))
+    _, args = worker.make_call(
+        "new-run", "base-final", str(tmp_path), deadline, shard=1, attempt_id="example", selection=str(receipt)
+    )
     job = args[-1]
     assert job["gpu"] == "H100"
     assert job["attempt_id"] == "example"
@@ -152,8 +163,6 @@ def test_strict_dispatch_checks_sources_development_and_selection(worker, tmp_pa
 def test_frontier_resume_accounts_for_previous_charges_and_unknown_reservations(worker, tmp_path):
     ledger = tmp_path / "usage.jsonl"
     ledger.write_text(
-        '{"call":1,"reserved_usd":"0.007"}\n'
-        '{"call":2,"reserved_usd":"0.008"}\n'
-        '{"call":1,"cost_usd":"0.002"}\n'
+        '{"call":1,"reserved_usd":"0.007"}\n{"call":2,"reserved_usd":"0.008"}\n{"call":1,"cost_usd":"0.002"}\n'
     )
     assert worker._existing_teacher_usage(ledger) == (2, "0.002", "0.008")

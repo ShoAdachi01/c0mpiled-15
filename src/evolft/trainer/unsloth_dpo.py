@@ -32,9 +32,7 @@ class UnslothDPOTrainer(UnslothGRPOTrainer):
         system_prompt_override: str | None = None,
     ) -> tuple[list[RolloutRecord], dict[str, float]]:
         del generation
-        effective_lr, effective_kl_beta, lr_scale, kl_scale = compute_rollback_schedule(
-            self.config, rollback_streak
-        )
+        effective_lr, effective_kl_beta, lr_scale, kl_scale = compute_rollback_schedule(self.config, rollback_streak)
         self.last_effective_lr = effective_lr
         self.last_effective_kl_beta = effective_kl_beta
 
@@ -195,9 +193,7 @@ class UnslothDPOTrainer(UnslothGRPOTrainer):
             "logging_steps": 1,
             "optim": "paged_adamw_8bit",
             "max_length": self.config.max_seq_length,
-            "max_prompt_length": max(
-                256, self.config.max_seq_length - self.config.max_completion_length
-            ),
+            "max_prompt_length": max(256, self.config.max_seq_length - self.config.max_completion_length),
             "remove_unused_columns": False,
             "bf16": bf16_ok,
             "fp16": not bf16_ok,

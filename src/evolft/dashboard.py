@@ -30,9 +30,7 @@ def load_dashboard_payload(run_dir: str | Path) -> dict[str, Any]:
     }
 
 
-def _build_score_svg(
-    baseline_score: float | None, generations: list[dict[str, Any]]
-) -> str:
+def _build_score_svg(baseline_score: float | None, generations: list[dict[str, Any]]) -> str:
     w, h = 720, 240
     pad_l, pad_r, pad_t, pad_b = 46, 20, 24, 32
     plot_w = w - pad_l - pad_r
@@ -60,11 +58,7 @@ def _build_score_svg(
         challenger = float(raw_challenger) if raw_challenger is not None else None
         promoted = bool(rec["promoted"])
         raw_eff = rec.get("effective_score")
-        effective = (
-            float(raw_eff)
-            if raw_eff is not None
-            else (challenger if promoted else running_champ)
-        )
+        effective = float(raw_eff) if raw_eff is not None else (challenger if promoted else running_champ)
         alpha = float(rec.get("selected_alpha", 1.0 if promoted else 0.0))
         raw_audit = rec.get("audit_score")
         audit = float(raw_audit) if raw_audit is not None else None
@@ -86,7 +80,7 @@ def _build_score_svg(
     if not points:
         return (
             f'<svg viewBox="0 0 {w} {h}" width="100%" height="{h}">'
-            f'<text x="{w/2}" y="{h/2}" text-anchor="middle" fill="#94a3b8" font-size="13">'
+            f'<text x="{w / 2}" y="{h / 2}" text-anchor="middle" fill="#94a3b8" font-size="13">'
             "No generations recorded yet.</text></svg>"
         )
 
@@ -103,32 +97,23 @@ def _build_score_svg(
     for tick in (0.0, 0.25, 0.5, 0.75, 1.0):
         yy = y_pos(tick)
         grid_lines.append(
-            f'<line x1="{pad_l}" y1="{yy:.1f}" x2="{w - pad_r}" y2="{yy:.1f}" '
-            'stroke="#1e293b" stroke-width="1" />'
+            f'<line x1="{pad_l}" y1="{yy:.1f}" x2="{w - pad_r}" y2="{yy:.1f}" stroke="#1e293b" stroke-width="1" />'
         )
         grid_lines.append(
-            f'<text x="{pad_l - 8}" y="{yy + 4:.1f}" text-anchor="end" '
-            f'fill="#94a3b8" font-size="10">{tick:.2f}</text>'
+            f'<text x="{pad_l - 8}" y="{yy + 4:.1f}" text-anchor="end" fill="#94a3b8" font-size="10">{tick:.2f}</text>'
         )
 
     x_labels: list[str] = []
     for p in points:
         xx = x_pos(p["gen"])
         x_labels.append(
-            f'<text x="{xx:.1f}" y="{h - 10}" text-anchor="middle" '
-            f'fill="#94a3b8" font-size="10">G{p["gen"]}</text>'
+            f'<text x="{xx:.1f}" y="{h - 10}" text-anchor="middle" fill="#94a3b8" font-size="10">G{p["gen"]}</text>'
         )
 
     champ_pts = " ".join(f"{x_pos(p['gen']):.1f},{y_pos(p['champ']):.1f}" for p in points)
-    champ_line = (
-        f'<polyline fill="none" stroke="#22c55e" stroke-width="2.5" points="{champ_pts}" />'
-    )
+    champ_line = f'<polyline fill="none" stroke="#22c55e" stroke-width="2.5" points="{champ_pts}" />'
 
-    train_coords = [
-        f"{x_pos(p['gen']):.1f},{y_pos(p['train']):.1f}"
-        for p in points
-        if p["train"] is not None
-    ]
+    train_coords = [f"{x_pos(p['gen']):.1f},{y_pos(p['train']):.1f}" for p in points if p["train"] is not None]
     train_line = ""
     if len(train_coords) >= 2:
         train_line = (
@@ -141,9 +126,7 @@ def _build_score_svg(
 
     # Tier-2 Audit Bench line & amber diamond markers
     audit_pts = [
-        (x_pos(p["gen"]), y_pos(p["audit"]), p["gen"], float(p["audit"]))
-        for p in points
-        if p["audit"] is not None
+        (x_pos(p["gen"]), y_pos(p["audit"]), p["gen"], float(p["audit"])) for p in points if p["audit"] is not None
     ]
     audit_svg_parts: list[str] = []
     if len(audit_pts) >= 2:
@@ -153,10 +136,7 @@ def _build_score_svg(
             f'stroke-dasharray="2 2" points="{audit_coords}" />'
         )
     for ax, ay, agen, aval in audit_pts:
-        diamond_pts = (
-            f"{ax:.1f},{ay - 5.5:.1f} {ax + 5.5:.1f},{ay:.1f} "
-            f"{ax:.1f},{ay + 5.5:.1f} {ax - 5.5:.1f},{ay:.1f}"
-        )
+        diamond_pts = f"{ax:.1f},{ay - 5.5:.1f} {ax + 5.5:.1f},{ay:.1f} {ax:.1f},{ay + 5.5:.1f} {ax - 5.5:.1f},{ay:.1f}"
         audit_svg_parts.append(
             f'<polygon points="{diamond_pts}" fill="#f59e0b" stroke="#0f172a" stroke-width="1.2">'
             f"<title>G{agen} Audit Bench: {aval:.3f}</title></polygon>"
@@ -321,9 +301,7 @@ def serve_dashboard(run_dir: Path, host: str = "127.0.0.1", port: int = 8765) ->
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
             if self.path.startswith("/api/state"):
-                body = json.dumps(load_dashboard_payload(resolved), ensure_ascii=False).encode(
-                    "utf-8"
-                )
+                body = json.dumps(load_dashboard_payload(resolved), ensure_ascii=False).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json; charset=utf-8")
                 self.send_header("Content-Length", str(len(body)))

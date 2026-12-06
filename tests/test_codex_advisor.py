@@ -37,7 +37,8 @@ def test_codex_exec_reads_output_and_retries_with_verifier_feedback(monkeypatch,
     results = {"draft": failure, " revised answer\n": repair}
     retries = 2 if repair_passes else 1
     assert advisor.solve(task, problem, results.__getitem__, max_retries=retries) == (
-        " revised answer\n", repair,
+        " revised answer\n",
+        repair,
     )
     (initial, first_output), (retry, second_output) = calls
     assert task.system_prompt in initial
@@ -69,9 +70,14 @@ def test_codex_preflight_checks_path(monkeypatch):
         advisor.preflight_check()
 
 
-@pytest.mark.parametrize(("url", "effort"), [
-    ("codex", None), ("codex://", None), ("codex://medium", "medium"),
-])
+@pytest.mark.parametrize(
+    ("url", "effort"),
+    [
+        ("codex", None),
+        ("codex://", None),
+        ("codex://medium", "medium"),
+    ],
+)
 def test_build_advisor_routes_codex(url, effort):
     advisor = build_advisor(RunConfig(frontier_base_url=url, frontier_model="frontier"))
     assert isinstance(advisor, CodexAgentAdvisor)
@@ -84,10 +90,12 @@ def test_codex_proposes_and_judges(monkeypatch):
     seed = task.get_seeds()[0]
     prompt = seed.prompt + "\nDouble-check the result."
     verification = VerifyResult(True, 1.0, "ok")
-    outputs = iter([
-        json.dumps([{"source_seed_id": seed.id, "prompt": prompt}]),
-        json.dumps({"passed": True, "score": 0.9, "reason": "valid"}),
-    ])
+    outputs = iter(
+        [
+            json.dumps([{"source_seed_id": seed.id, "prompt": prompt}]),
+            json.dumps({"passed": True, "score": 0.9, "reason": "valid"}),
+        ]
+    )
     prompts = []
 
     def run(command, *, input, **kwargs):
@@ -97,7 +105,7 @@ def test_codex_proposes_and_judges(monkeypatch):
 
     monkeypatch.setattr("evolft.advisor.subprocess.run", run)
     advisor = CodexAgentAdvisor()
-    proposal, = advisor.propose_problems(task, [seed], {}, [], 1, random.Random(0))
+    (proposal,) = advisor.propose_problems(task, [seed], {}, [], 1, random.Random(0))
     assert (proposal.source_seed_id, proposal.prompt, proposal.metadata) == (seed.id, prompt, seed.metadata)
     assert json.loads(prompts[0].rsplit("\n", 1)[-1])["seeds"] == [{"id": seed.id, "prompt": seed.prompt}]
     assert advisor.judge(task, proposal, "candidate", verification) == (True, 0.9, "valid")
@@ -111,18 +119,26 @@ def test_openai_responses_chains_repairs_and_extracts_text(monkeypatch):
     failure_two = VerifyResult(False, 0.7, "rounding mismatch", {"delta": -1})
     passed = VerifyResult(True, 1.0, "ok")
     results = {"first draft": failure_one, "second draft": failure_two, "final answer": passed}
-    payloads = iter([
-        {"id": "resp_preflight", "output_text": "OK"},
-        {"id": "resp_first", "output": [
-            {"type": "reasoning", "summary": []},
-            {"type": "message", "content": [
-                {"type": "output_text", "text": "first "},
-                {"type": "output_text", "text": "draft"},
-            ]},
-        ]},
-        {"id": "resp_second", "output_text": "second draft"},
-        {"id": "resp_final", "output_text": "final answer"},
-    ])
+    payloads = iter(
+        [
+            {"id": "resp_preflight", "output_text": "OK"},
+            {
+                "id": "resp_first",
+                "output": [
+                    {"type": "reasoning", "summary": []},
+                    {
+                        "type": "message",
+                        "content": [
+                            {"type": "output_text", "text": "first "},
+                            {"type": "output_text", "text": "draft"},
+                        ],
+                    },
+                ],
+            },
+            {"id": "resp_second", "output_text": "second draft"},
+            {"id": "resp_final", "output_text": "final answer"},
+        ]
+    )
     requests = []
 
     def open_request(request, *, timeout):
@@ -138,10 +154,13 @@ def test_openai_responses_chains_repairs_and_extracts_text(monkeypatch):
     assert advisor.solve(task, problem, results.__getitem__) == ("final answer", passed)
     preflight, start, retry_one, retry_two = requests
     assert preflight == {"model": "frontier", "input": [{"role": "user", "content": "Reply OK"}]}
-    assert start == {"model": "frontier", "input": [
-        {"role": "system", "content": task.system_prompt},
-        {"role": "user", "content": problem.prompt},
-    ]}
+    assert start == {
+        "model": "frontier",
+        "input": [
+            {"role": "system", "content": task.system_prompt},
+            {"role": "user", "content": problem.prompt},
+        ],
+    }
     for retry, previous_id, failure in [
         (retry_one, "resp_first", failure_one),
         (retry_two, "resp_second", failure_two),
@@ -149,17 +168,25 @@ def test_openai_responses_chains_repairs_and_extracts_text(monkeypatch):
         assert retry.keys() == {"model", "input", "previous_response_id"}
         assert retry["model"] == "frontier"
         assert retry["previous_response_id"] == previous_id
-        feedback, = retry["input"]
+        (feedback,) = retry["input"]
         assert feedback["role"] == "user"
         assert json.loads(feedback["content"].split("\n", 1)[1]) == asdict(failure)
 
 
-@pytest.mark.parametrize(("base_url", "mode", "endpoint", "payload"), [
-    ("https://api.openai.com/v1", "chat", "chat/completions", {
-        "choices": [{"message": {"content": "OK"}}],
-    }),
-    ("https://example.test/v1", "responses", "responses", {"output_text": "OK"}),
-])
+@pytest.mark.parametrize(
+    ("base_url", "mode", "endpoint", "payload"),
+    [
+        (
+            "https://api.openai.com/v1",
+            "chat",
+            "chat/completions",
+            {
+                "choices": [{"message": {"content": "OK"}}],
+            },
+        ),
+        ("https://example.test/v1", "responses", "responses", {"output_text": "OK"}),
+    ],
+)
 def test_openai_api_mode_overrides_auto(monkeypatch, base_url, mode, endpoint, payload):
     def open_request(request, *, timeout):
         assert request.full_url == f"{base_url}/{endpoint}"

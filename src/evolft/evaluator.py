@@ -137,9 +137,7 @@ class EvalGate:
         run_audit: bool = False,
     ) -> tuple[EvalGateDecision, set[str]]:
         """Evaluate Challenger with non-regression anchor check and LoRA alpha interpolation fallback."""
-        dev_problems, audit_problems = self.split_dev_and_audit(
-            task, holdout_limit=config.holdout_limit
-        )
+        dev_problems, audit_problems = self.split_dev_and_audit(task, holdout_limit=config.holdout_limit)
 
         raw_alphas = list(config.interpolation_alphas) if config.interpolation_alphas else [1.0]
         alphas: list[float] = [1.0]
@@ -194,13 +192,10 @@ class EvalGate:
                 if not no_collapse:
                     raw_fail_reason = "output_collapse"
                 elif not non_regressing:
-                    raw_fail_reason = (
-                        f"anchor_regression({anchor_regressions}>{config.max_anchor_regressions})"
-                    )
+                    raw_fail_reason = f"anchor_regression({anchor_regressions}>{config.max_anchor_regressions})"
                 else:
                     raw_fail_reason = (
-                        f"insufficient_gain({score:.4f}<="
-                        f"{champion_score + config.min_promotion_delta:.4f})"
+                        f"insufficient_gain({score:.4f}<={champion_score + config.min_promotion_delta:.4f})"
                     )
 
             if no_collapse and non_regressing and (score_beat or pareto_tie_beat):

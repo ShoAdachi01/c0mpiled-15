@@ -25,16 +25,29 @@ def test_strict_seal_rejects_unverified_cases_and_keeps_answers_private(tmp_path
         return SimpleNamespace(passed=len(visited) > 1, sim=SimpleNamespace(backend="ngspice"), score=0.88)
 
     monkeypatch.setattr(protocol, "evaluate_design", verify)
-    protocol.freeze(public, repo, witness_dir=private, prove=lambda spec: "private-answer-" + spec.spec_id,
-                    training_specs=training, seed=7171)
+    protocol.freeze(
+        public,
+        repo,
+        witness_dir=private,
+        prove=lambda spec: "private-answer-" + spec.spec_id,
+        training_specs=training,
+        seed=7171,
+    )
     manifest = json.loads((public / "manifest.json").read_text())
     final = [protocol.PowerSpec.from_dict(row) for row in json.loads((public / "sealed-final-specs.json").read_text())]
     assert len(final) == 12 and len(visited) == 13 and visited[0] not in final
     assert len(json.loads((public / "development-specs.json").read_text())) == 22
-    assert all(not protocol.near_training_spec(case, known) for case in final for known in training + protocol.development_specs())
+    assert all(
+        not protocol.near_training_spec(case, known)
+        for case in final
+        for known in training + protocol.development_specs()
+    )
     assert manifest["final_shards"] == [[spec.spec_id for spec in protocol.shard_specs(final, i)] for i in range(3)]
     assert len({case for shard in manifest["final_shards"] for case in shard}) == 12
-    assert manifest["feasibility"] == {"verified": 12, "witness_sha256": sha256((private / "feasibility-witnesses.json").read_bytes()).hexdigest()}
+    assert manifest["feasibility"] == {
+        "verified": 12,
+        "witness_sha256": sha256((private / "feasibility-witnesses.json").read_bytes()).hexdigest(),
+    }
     assert (private.stat().st_mode & 0o777) == 0o700
     assert ((private / "feasibility-witnesses.json").stat().st_mode & 0o777) == 0o600
     assert all("private-answer-" not in path.read_text() for path in public.iterdir())

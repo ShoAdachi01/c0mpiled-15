@@ -33,16 +33,29 @@ class Advisor(Protocol):
     def preflight_check(self) -> None: ...
 
     def propose_problems(
-        self, task: TaskSpec, seeds: list[Problem], failure_summary: dict[str, Any],
-        solved_summary: list[dict[str, Any]], count: int, rng: random.Random,
+        self,
+        task: TaskSpec,
+        seeds: list[Problem],
+        failure_summary: dict[str, Any],
+        solved_summary: list[dict[str, Any]],
+        count: int,
+        rng: random.Random,
     ) -> list[Problem]: ...
 
     def solve(
-        self, task: TaskSpec, problem: Problem, verify_fn: Verify, max_retries: int = 2,
+        self,
+        task: TaskSpec,
+        problem: Problem,
+        verify_fn: Verify,
+        max_retries: int = 2,
     ) -> tuple[str, VerifyResult]: ...
 
     def judge(
-        self, task: TaskSpec, problem: Problem, completion: str, verify_result: VerifyResult,
+        self,
+        task: TaskSpec,
+        problem: Problem,
+        completion: str,
+        verify_result: VerifyResult,
     ) -> tuple[bool, float, str]: ...
 
 
@@ -62,13 +75,20 @@ def _json_response(text: str) -> Any:
 
 class _PromptAdvisor:
     def _complete(
-        self, messages: list[dict[str, str]], previous_response_id: str | None = None,
+        self,
+        messages: list[dict[str, str]],
+        previous_response_id: str | None = None,
     ) -> tuple[str, str | None]:
         raise NotImplementedError
 
     def propose_problems(
-        self, task: TaskSpec, seeds: list[Problem], failure_summary: dict[str, Any],
-        solved_summary: list[dict[str, Any]], count: int, rng: random.Random,
+        self,
+        task: TaskSpec,
+        seeds: list[Problem],
+        failure_summary: dict[str, Any],
+        solved_summary: list[dict[str, Any]],
+        count: int,
+        rng: random.Random,
     ) -> list[Problem]:
         if count <= 0 or not seeds:
             return []
@@ -82,17 +102,22 @@ class _PromptAdvisor:
             "recent_scores": solved_summary,
         }
         try:
-            completion, _ = self._complete([
-                {"role": "system", "content": (
-                    "Propose new solvable problems or lemmas for the given task. "
-                    "Each proposal must keep the chosen seed's verifier contract, "
-                    "instance inputs, and answer requirements because its verifier "
-                    "metadata will be copied unchanged. Use the failures and scores "
-                    "to choose productive variants. Return a JSON array of objects "
-                    "with source_seed_id and prompt."
-                )},
-                {"role": "user", "content": json.dumps(context, ensure_ascii=False, default=str)},
-            ])
+            completion, _ = self._complete(
+                [
+                    {
+                        "role": "system",
+                        "content": (
+                            "Propose new solvable problems or lemmas for the given task. "
+                            "Each proposal must keep the chosen seed's verifier contract, "
+                            "instance inputs, and answer requirements because its verifier "
+                            "metadata will be copied unchanged. Use the failures and scores "
+                            "to choose productive variants. Return a JSON array of objects "
+                            "with source_seed_id and prompt."
+                        ),
+                    },
+                    {"role": "user", "content": json.dumps(context, ensure_ascii=False, default=str)},
+                ]
+            )
             rows = _json_response(completion)
             if not isinstance(rows, list):
                 raise ValueError("Expected a JSON array")
@@ -114,16 +139,25 @@ class _PromptAdvisor:
             seen.add(prompt)
             seed = by_id[seed_id]
             digest = hashlib.sha256(f"{seed.id}\0{prompt}".encode()).hexdigest()[:20]
-            problems.append(Problem(
-                id=f"frontier_{digest}", prompt=prompt, metadata=deepcopy(seed.metadata),
-                source_seed_id=seed.id, source_kind="frontier",
-            ))
+            problems.append(
+                Problem(
+                    id=f"frontier_{digest}",
+                    prompt=prompt,
+                    metadata=deepcopy(seed.metadata),
+                    source_seed_id=seed.id,
+                    source_kind="frontier",
+                )
+            )
             if len(problems) == count:
                 break
         return problems + replay_seeds(seeds, count - len(problems), rng)
 
     def solve(
-        self, task: TaskSpec, problem: Problem, verify_fn: Verify, max_retries: int = 2,
+        self,
+        task: TaskSpec,
+        problem: Problem,
+        verify_fn: Verify,
+        max_retries: int = 2,
     ) -> tuple[str, VerifyResult]:
         messages = [
             {"role": "system", "content": task.system_prompt},
@@ -141,29 +175,52 @@ class _PromptAdvisor:
             result = verify_fn(completion)
             if result.passed or attempt == max_retries:
                 break
-            messages.extend([
-                {"role": "assistant", "content": completion},
-                {"role": "user", "content": (
-                    "The verifier returned this result. Revise your solution.\n"
-                    + json.dumps(asdict(result), ensure_ascii=False, default=str)
-                )},
-            ])
+            messages.extend(
+                [
+                    {"role": "assistant", "content": completion},
+                    {
+                        "role": "user",
+                        "content": (
+                            "The verifier returned this result. Revise your solution.\n"
+                            + json.dumps(asdict(result), ensure_ascii=False, default=str)
+                        ),
+                    },
+                ]
+            )
         return completion, result
 
     def judge(
-        self, task: TaskSpec, problem: Problem, completion: str, verify_result: VerifyResult,
+        self,
+        task: TaskSpec,
+        problem: Problem,
+        completion: str,
+        verify_result: VerifyResult,
     ) -> tuple[bool, float, str]:
         try:
-            judgment, _ = self._complete([
-                {"role": "system", "content": (
-                    "Check whether the candidate satisfies the task as stated. "
-                    "Return a JSON object with passed (boolean), score (0 to 1), and reason."
-                )},
-                {"role": "user", "content": json.dumps({
-                    "task": task.description, "problem": problem.prompt,
-                    "completion": completion, "verification": asdict(verify_result),
-                }, ensure_ascii=False, default=str)},
-            ])
+            judgment, _ = self._complete(
+                [
+                    {
+                        "role": "system",
+                        "content": (
+                            "Check whether the candidate satisfies the task as stated. "
+                            "Return a JSON object with passed (boolean), score (0 to 1), and reason."
+                        ),
+                    },
+                    {
+                        "role": "user",
+                        "content": json.dumps(
+                            {
+                                "task": task.description,
+                                "problem": problem.prompt,
+                                "completion": completion,
+                                "verification": asdict(verify_result),
+                            },
+                            ensure_ascii=False,
+                            default=str,
+                        ),
+                    },
+                ]
+            )
             verdict = _json_response(judgment)
             passed, score, reason = verdict["passed"], verdict["score"], verdict["reason"]
             if not isinstance(passed, bool) or not isinstance(reason, str):
@@ -177,14 +234,17 @@ class _PromptAdvisor:
 
 class OpenAICompatAdvisor(_PromptAdvisor):
     def __init__(
-        self, base_url: str, model: str, api_key: str | None = None, *,
-        timeout: float = 90.0, api_mode: Literal["auto", "responses", "chat"] = "auto",
+        self,
+        base_url: str,
+        model: str,
+        api_key: str | None = None,
+        *,
+        timeout: float = 90.0,
+        api_mode: Literal["auto", "responses", "chat"] = "auto",
         openrouter_distillation_provider: str | None = None,
     ) -> None:
         base_url = base_url.rstrip("/")
-        self._uses_responses = api_mode == "responses" or (
-            api_mode == "auto" and "api.openai.com" in base_url
-        )
+        self._uses_responses = api_mode == "responses" or (api_mode == "auto" and "api.openai.com" in base_url)
         self.url = base_url + ("/responses" if self._uses_responses else "/chat/completions")
         self.model = model
         self.api_key = api_key or os.environ.get("OPENAI_API_KEY")
@@ -225,7 +285,9 @@ class OpenAICompatAdvisor(_PromptAdvisor):
         return completion
 
     def _complete(
-        self, messages: list[dict[str, str]], previous_response_id: str | None = None,
+        self,
+        messages: list[dict[str, str]],
+        previous_response_id: str | None = None,
     ) -> tuple[str, str | None]:
         if not self._uses_responses:
             return self._chat(messages), None
@@ -273,11 +335,11 @@ class CodexAgentAdvisor(_PromptAdvisor):
             raise RuntimeError("Codex CLI executable 'codex' was not found on PATH")
 
     def _complete(
-        self, messages: list[dict[str, str]], previous_response_id: str | None = None,
+        self,
+        messages: list[dict[str, str]],
+        previous_response_id: str | None = None,
     ) -> tuple[str, str | None]:
-        prompt = "\n\n".join(
-            f"{message['role'].capitalize()}:\n{message['content']}" for message in messages
-        )
+        prompt = "\n\n".join(f"{message['role'].capitalize()}:\n{message['content']}" for message in messages)
         with TemporaryDirectory(prefix="evolft-codex-") as directory:
             output_path = Path(directory) / "last-message.txt"
             command = ["codex", "exec", "--ephemeral", "--skip-git-repo-check", "-o", str(output_path)]
@@ -291,9 +353,7 @@ class CodexAgentAdvisor(_PromptAdvisor):
             except OSError as exc:
                 raise RuntimeError(f"Could not run codex exec: {exc}") from exc
             if process.returncode:
-                raise RuntimeError(
-                    f"codex exec exited with code {process.returncode}: {process.stderr.strip()}"
-                )
+                raise RuntimeError(f"codex exec exited with code {process.returncode}: {process.stderr.strip()}")
             try:
                 completion = output_path.read_text(encoding="utf-8")
             except OSError as exc:
@@ -310,13 +370,22 @@ class MockAdvisor:
         pass
 
     def propose_problems(
-        self, task: TaskSpec, seeds: list[Problem], failure_summary: dict[str, Any],
-        solved_summary: list[dict[str, Any]], count: int, rng: random.Random,
+        self,
+        task: TaskSpec,
+        seeds: list[Problem],
+        failure_summary: dict[str, Any],
+        solved_summary: list[dict[str, Any]],
+        count: int,
+        rng: random.Random,
     ) -> list[Problem]:
         return replay_seeds(seeds, count, rng)
 
     def solve(
-        self, task: TaskSpec, problem: Problem, verify_fn: Verify, max_retries: int = 2,
+        self,
+        task: TaskSpec,
+        problem: Problem,
+        verify_fn: Verify,
+        max_retries: int = 2,
     ) -> tuple[str, VerifyResult]:
         mock = MockTrainer(RunConfig(trainer="mock"))
         mock.bind_task(task)
@@ -324,7 +393,11 @@ class MockAdvisor:
         return completion, verify_fn(completion)
 
     def judge(
-        self, task: TaskSpec, problem: Problem, completion: str, verify_result: VerifyResult,
+        self,
+        task: TaskSpec,
+        problem: Problem,
+        completion: str,
+        verify_result: VerifyResult,
     ) -> tuple[bool, float, str]:
         return verify_result.passed, verify_result.score, verify_result.reason
 
@@ -339,6 +412,8 @@ def build_advisor(config: RunConfig) -> Advisor:
     if not base_url or not config.frontier_model:
         raise ValueError("--frontier-base-url and --frontier-model must be set together")
     return OpenAICompatAdvisor(
-        base_url, config.frontier_model, config.frontier_api_key,
+        base_url,
+        config.frontier_model,
+        config.frontier_api_key,
         openrouter_distillation_provider=config.openrouter_distillation_provider,
     )

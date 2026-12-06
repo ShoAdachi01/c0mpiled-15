@@ -104,17 +104,11 @@ class EvalGateDecision:
             challenger_score=float(data["challenger_score"]),
             challenger_pass_rate=float(data.get("challenger_pass_rate", 0.0)),
             effective_score=float(data.get("effective_score", data["challenger_score"])),
-            effective_pass_rate=float(
-                data.get("effective_pass_rate", data.get("challenger_pass_rate", 0.0))
-            ),
+            effective_pass_rate=float(data.get("effective_pass_rate", data.get("challenger_pass_rate", 0.0))),
             anchor_regressions=int(data.get("anchor_regressions", 0)),
             anchor_total=int(data.get("anchor_total", 0)),
-            audit_score=(
-                None if data.get("audit_score") is None else float(data["audit_score"])
-            ),
-            audit_pass_rate=(
-                None if data.get("audit_pass_rate") is None else float(data["audit_pass_rate"])
-            ),
+            audit_score=(None if data.get("audit_score") is None else float(data["audit_score"])),
+            audit_pass_rate=(None if data.get("audit_pass_rate") is None else float(data["audit_pass_rate"])),
             reason=str(data.get("reason", "")),
             alpha_trials=list(data.get("alpha_trials", [])),
         )
@@ -206,8 +200,11 @@ class RunConfig:
 
     def __post_init__(self) -> None:
         for name in (
-            "problems_per_gen", "num_generations", "min_grpo_problems",
-            "min_sft_examples", "max_explore_rounds_per_cycle",
+            "problems_per_gen",
+            "num_generations",
+            "min_grpo_problems",
+            "min_sft_examples",
+            "max_explore_rounds_per_cycle",
         ):
             if getattr(self, name) < 1:
                 raise ValueError(f"{name} must be positive")
@@ -252,9 +249,7 @@ class TaskSpec(Protocol):
         """Return fixed holdout benchmark problems for the Eval Gate."""
         ...
 
-    def verify(
-        self, prompt: str, completion: str, metadata: dict[str, Any]
-    ) -> VerifyResult:
+    def verify(self, prompt: str, completion: str, metadata: dict[str, Any]) -> VerifyResult:
         """Score a candidate completion in [0.0, 1.0] and determine pass/fail."""
         ...
 

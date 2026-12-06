@@ -58,9 +58,7 @@ class MockTrainer(BaseTrainer):
         challenger_snapshot: Any,
         alpha: float,
     ) -> None:
-        self.skill = float(
-            (1.0 - alpha) * float(champion_snapshot) + alpha * float(challenger_snapshot)
-        )
+        self.skill = float((1.0 - alpha) * float(champion_snapshot) + alpha * float(challenger_snapshot))
 
     def train_sft_bridge(
         self,
@@ -143,9 +141,7 @@ class MockTrainer(BaseTrainer):
         del generation, system_prompt_override
         self._task_hint = task
 
-        effective_lr, effective_kl_beta, lr_scale, kl_scale = compute_rollback_schedule(
-            self.config, rollback_streak
-        )
+        effective_lr, effective_kl_beta, lr_scale, kl_scale = compute_rollback_schedule(self.config, rollback_streak)
         self.last_effective_lr = effective_lr
         self.last_effective_kl_beta = effective_kl_beta
 
@@ -167,15 +163,11 @@ class MockTrainer(BaseTrainer):
             k = max(2, int(self.config.num_generations))
             for prob in problems:
                 for g_idx in range(k):
-                    prob_pass = self._deterministic_pass_prob(
-                        f"{prob.id}:{prob.prompt}", temperature=0.8
-                    )
+                    prob_pass = self._deterministic_pass_prob(f"{prob.id}:{prob.prompt}", temperature=0.8)
                     # Mix successes & failures proportionally across K rollouts
                     threshold = 0.25 + (g_idx / max(1, k - 1)) * 0.5
                     correct = prob_pass >= threshold
-                    comp = self._synthesize_completion(
-                        prob.prompt, correct=correct, metadata=prob.metadata
-                    )
+                    comp = self._synthesize_completion(prob.prompt, correct=correct, metadata=prob.metadata)
                     res = task.verify(prob.prompt, comp, prob.metadata)
                     tracker.add(
                         RolloutRecord(
@@ -212,9 +204,5 @@ class MockTrainer(BaseTrainer):
                 "kl_scale": round(float(kl_scale), 6),
             }
         )
-        result_records = (
-            list(precollected_rollouts)
-            if precollected_rollouts is not None
-            else tracker.records
-        )
+        result_records = list(precollected_rollouts) if precollected_rollouts is not None else tracker.records
         return result_records, summary

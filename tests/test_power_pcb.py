@@ -170,7 +170,11 @@ def test_ode_waveform_uses_declared_step_currents() -> None:
 
 def test_ga_mutated_prompt_spec_resolution() -> None:
     spec = get_seed_specs()[0]
-    prompt = format_spec_prompt(spec).replace("Vin: 12.0 V", "Vin: 24.0 V").replace("Max Output Ripple: 35.0 mVpp", "Max Output Ripple: 15.0 mVpp")
+    prompt = (
+        format_spec_prompt(spec)
+        .replace("Vin: 12.0 V", "Vin: 24.0 V")
+        .replace("Max Output Ripple: 35.0 mVpp", "Max Output Ripple: 15.0 mVpp")
+    )
     resolved = resolve_spec(prompt, {"power_spec": spec.to_dict()})
     assert resolved.vin_v == 24.0
     assert resolved.max_ripple_mv == 15.0
@@ -226,9 +230,15 @@ def test_pcb_svg_kicad_export_and_snapshot_gallery(tmp_path: Path) -> None:
 
 
 def test_comparison_report_generation(tmp_path: Path) -> None:
-    s1 = MethodSeries("Frontier One-Shot", "#94a3b8", [MethodPoint("Gen 0", 0, 0.58, 0.33), MethodPoint("Gen 3", 3, 0.58, 0.33)])
-    s2 = MethodSeries("Fixed + Search", "#f59e0b", [MethodPoint("Gen 0", 0, 0.45, 0.17), MethodPoint("Gen 3", 3, 0.62, 0.50)])
-    s3 = MethodSeries("Continual FT Swarm", "#10b981", [MethodPoint("Gen 0", 0, 0.45, 0.17), MethodPoint("Gen 3", 3, 0.84, 0.83)])
+    s1 = MethodSeries(
+        "Frontier One-Shot", "#94a3b8", [MethodPoint("Gen 0", 0, 0.58, 0.33), MethodPoint("Gen 3", 3, 0.58, 0.33)]
+    )
+    s2 = MethodSeries(
+        "Fixed + Search", "#f59e0b", [MethodPoint("Gen 0", 0, 0.45, 0.17), MethodPoint("Gen 3", 3, 0.62, 0.50)]
+    )
+    s3 = MethodSeries(
+        "Continual FT Swarm", "#10b981", [MethodPoint("Gen 0", 0, 0.45, 0.17), MethodPoint("Gen 3", 3, 0.84, 0.83)]
+    )
     report = write_comparison_report(tmp_path / "report", [s1, s2, s3], [s1, s2, s3])
     assert report.exists()
     assert (tmp_path / "report" / "chart_budget_comparison.svg").exists()
@@ -240,17 +250,22 @@ def test_comparison_cli_mock_run(tmp_path: Path) -> None:
     remote_run_dir = "/content/evolft/runs/pcb"
     config = RunConfig(task="power_pcb.task:PowerPcbTask", trainer="mock", run_dir=remote_run_dir)
     storage.save_config(config)
-    storage.save_state({
-        "champion_gen": 1,
-        "current_generation": 2,
-        "champion_adapter_path": f"{remote_run_dir}/adapters/gen_0001",
-    })
+    storage.save_state(
+        {
+            "champion_gen": 1,
+            "current_generation": 2,
+            "champion_adapter_path": f"{remote_run_dir}/adapters/gen_0001",
+        }
+    )
     MockTrainer(config, initial_skill=0.85).save_adapter(storage.adapters_dir / "gen_0001")
 
     script = Path(__file__).resolve().parents[1] / "scripts" / "power_pcb_compare.py"
     result = subprocess.run(
         [sys.executable, str(script), "--run-dir", str(storage.run_dir), "--trainer", "mock"],
-        cwd=tmp_path, capture_output=True, text=True, check=True,
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=True,
     )
 
     out_dir = storage.run_dir / "comparison"
@@ -269,7 +284,9 @@ def test_comparison_cli_mock_run(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("override", [None, "/content/custom snapshots", ""])
 def test_colab_remote_snapshot_dir(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, override: str | None,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    override: str | None,
 ) -> None:
     if override is None:
         monkeypatch.delenv("POWER_PCB_SNAPSHOT_DIR", raising=False)
@@ -326,7 +343,9 @@ def test_retry_feedback_reports_submitted_board_size_and_required_shifts() -> No
     design["board_w_mm"] = 110
     feedback = task.verify(problem.prompt, json.dumps(design), problem.metadata).details["retry_feedback"]
     assert feedback["board_dimensions"]["board_w_mm"] == {
-        "actual_mm": 110.0, "min_mm": 8.0, "max_mm": 34.0,
+        "actual_mm": 110.0,
+        "min_mm": 8.0,
+        "max_mm": 34.0,
     }
 
     design["board_w_mm"] = 29

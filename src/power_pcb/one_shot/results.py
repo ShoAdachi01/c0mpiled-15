@@ -76,8 +76,13 @@ def prepare(root: Path, restrict_to_recorded: bool = False, training_roots: tupl
         folder, previous = item
         spec = PowerSpec.from_dict(json.loads((folder / "spec.json").read_text()))
         origin = folder.relative_to(root) if folder.is_relative_to(root) else folder
-        result = {"id": spec.spec_id, "origin": str(origin), "search_passed": previous["passed"],
-                  "attempts": previous["attempted"], "search_seconds": previous["seconds"]}
+        result = {
+            "id": spec.spec_id,
+            "origin": str(origin),
+            "search_passed": previous["passed"],
+            "attempts": previous["attempted"],
+            "search_seconds": previous["seconds"],
+        }
         if not previous["passed"] or not (folder / "answer.txt").is_file():
             return result | {"verified": False, "reason": previous["reason"]}, None
         if any(near_training_spec(spec, target) for target in excluded):
@@ -96,10 +101,15 @@ def prepare(root: Path, restrict_to_recorded: bool = False, training_roots: tupl
             "prompt": (format_one_shot_prompt if strict else format_spec_prompt)(spec),
             "completion": completion,
         }
-        return result | {"verified": True, "reason": "ok", "score": replay.score,
-                         "topology": design["topology"], "max_area_mm2": spec.max_area_mm2,
-                         "c_out_type": design["c_out_type"],
-                         "llm_proposals_received": previous.get("llm_proposals_received")}, row
+        return result | {
+            "verified": True,
+            "reason": "ok",
+            "score": replay.score,
+            "topology": design["topology"],
+            "max_area_mm2": spec.max_area_mm2,
+            "c_out_type": design["c_out_type"],
+            "llm_proposals_received": previous.get("llm_proposals_received"),
+        }, row
 
     checks = []
     entries = {}
@@ -123,14 +133,19 @@ def prepare(root: Path, restrict_to_recorded: bool = False, training_roots: tupl
             temporary.replace(path)
     else:
         path.write_text(serialized)
-    record = {"training_specifications": len(rows), "hash": sha256(serialized.encode()).hexdigest(),
-              "recorded_at": utc_now(), "checks": checks}
+    record = {
+        "training_specifications": len(rows),
+        "hash": sha256(serialized.encode()).hexdigest(),
+        "recorded_at": utc_now(),
+        "checks": checks,
+    }
     write_json(root / ("training-selection.json" if restrict_to_recorded else "training-pool.json"), record)
     return {"training_specifications": len(rows), "records_checked": len(checks), "sha256": record["hash"]}
 
 
 def _read_volume(run_id: str, slug: str) -> bytes | None:
     import modal
+
     volume = modal.Volume.from_name(VOLUME)
     try:
         return b"".join(volume.read_file(f"one-shot/{run_id}/{slug}"))
@@ -149,6 +164,7 @@ def _read_shard(run_id: str, path: str, ids: list[str], strict: bool) -> dict | 
         return output
     # Recovery after a worker died between committing a case and publishing its aggregate.
     from modal import Volume
+
     volume = Volume.from_name(VOLUME)
     answers = {row["id"]: row for row in (output or {}).get("answers", [])}
     receipts = {row["id"]: row for row in (output or {}).get("receipts", [])}
@@ -181,12 +197,18 @@ def _merge(chunks: list[dict], *, strict: bool) -> dict:
     if strict and len({row["id"] for row in receipts}) != len(receipts):
         raise RuntimeError("Shards contain duplicate generation receipts")
     seconds = [chunk.get("worker_seconds", 0) for chunk in chunks]
-    return {"answers": answers, "receipts": receipts, "adapter_digest": digests.pop(),
-            "worker_seconds": sum(seconds), "shard_seconds": seconds}
+    return {
+        "answers": answers,
+        "receipts": receipts,
+        "adapter_digest": digests.pop(),
+        "worker_seconds": sum(seconds),
+        "shard_seconds": seconds,
+    }
 
 
-def assess(root: Path, label: str, output: dict, modelspecs: list[PowerSpec], folder: str,
-           *, strict: bool = False) -> dict:
+def assess(
+    root: Path, label: str, output: dict, modelspecs: list[PowerSpec], folder: str, *, strict: bool = False
+) -> dict:
     raw_answers = output.get("answers", [])
     answers = {row["id"]: row for row in raw_answers}
     if len(answers) != len(raw_answers):
@@ -209,10 +231,14 @@ def assess(root: Path, label: str, output: dict, modelspecs: list[PowerSpec], fo
         problem = Problem(id=spec.spec_id, prompt=prompt, metadata={"power_spec": spec.to_dict()})
         rows.append(measure_answer(problem, completion, dir_path / spec.spec_id, reason=error, strict=strict))
     meta = {k: output[k] for k in ("adapter_digest", "worker_seconds", "shard_seconds", "cost_usd") if k in output}
-    result = summarize(rows) | meta | {
-        "unstarted": sum(row["status"] == "pending" for row in rows),
-        "attempted_without_answer": sum(row["status"] == "no_answer" for row in rows),
-    }
+    result = (
+        summarize(rows)
+        | meta
+        | {
+            "unstarted": sum(row["status"] == "pending" for row in rows),
+            "attempted_without_answer": sum(row["status"] == "no_answer" for row in rows),
+        }
+    )
     write_json(dir_path / "summary.json", result)
     return result
 
@@ -223,9 +249,12 @@ def development(root: Path, run_id: str, name: str) -> dict:
     specs = development_specs_from_manifest(root, manifest)
     ids = [spec.spec_id for spec in specs]
     answers = _get(run_id, f"development/{name}/answers.json") if not strict else None
-    parts = [value for index, offset in enumerate(range(0, len(ids), 4))
-             if (value := _read_shard(run_id, f"development/{name}/part-{index}",
-                                      ids[offset:offset + 4], strict)) is not None]
+    parts = [
+        value
+        for index, offset in enumerate(range(0, len(ids), 4))
+        if (value := _read_shard(run_id, f"development/{name}/part-{index}", ids[offset : offset + 4], strict))
+        is not None
+    ]
     if not answers and not parts:
         return {"stage": "waiting", "name": name}
     chunks = [answers, *parts] if answers else parts
@@ -263,9 +292,15 @@ def choose(root: Path, run_id: str) -> dict:
     if not choices:
         raise RuntimeError("No SFT adapter passed reload and scored all development specifications")
     merit, chosen = max(choices, key=lambda x: x[0])
-    result = {"adapter": chosen["name"], "digest": chosen["adapter_digest"], "optimizer_updates": chosen["updates"],
-              "unique_specs": training["unique_specifications"], "training_worker_seconds": training["worker_seconds"],
-              "development_merit": merit, "selected_at": utc_now()}
+    result = {
+        "adapter": chosen["name"],
+        "digest": chosen["adapter_digest"],
+        "optimizer_updates": chosen["updates"],
+        "unique_specs": training["unique_specifications"],
+        "training_worker_seconds": training["worker_seconds"],
+        "development_merit": merit,
+        "selected_at": utc_now(),
+    }
     write_json(root / "training.json", training)
     with lock.open("x", encoding="utf-8") as out:
         json.dump(result, out, indent=2)
@@ -275,15 +310,27 @@ def choose(root: Path, run_id: str) -> dict:
 
 def development_merit(dev: dict, updates: int, *, strict: bool) -> tuple:
     stages = dev["stages"]
-    eligible = tuple(stages[name] for name in (
-        "all_specs_passed", "ngspice_converged", "drc_passed", "valid_design_json",
-    ))
+    eligible = tuple(
+        stages[name]
+        for name in (
+            "all_specs_passed",
+            "ngspice_converged",
+            "drc_passed",
+            "valid_design_json",
+        )
+    )
     severity = ()
     if strict:
         drc = dev["drc_severity"]
-        severity = tuple(-drc[key] for key in (
-            "violation_count", "out_of_bounds_mm", "overlap_area_mm2", "clearance_shortfall_mm",
-        ))
+        severity = tuple(
+            -drc[key]
+            for key in (
+                "violation_count",
+                "out_of_bounds_mm",
+                "overlap_area_mm2",
+                "clearance_shortfall_mm",
+            )
+        )
     return (*eligible, *severity, dev["mean_score"], -updates)
 
 
@@ -294,8 +341,11 @@ def final(root: Path, run_id: str) -> dict:
     lock = json.loads((root / "adapter-selection.json").read_text())
     specs = specs_from_seal(root, manifest)
     outputs = {}
-    for label, remote in (("gemma-base", "gemma-base"), ("gemma-sft", lock["adapter"]),
-                          ("fixed-frontier", "fixed-frontier")):
+    for label, remote in (
+        ("gemma-base", "gemma-base"),
+        ("gemma-sft", lock["adapter"]),
+        ("fixed-frontier", "fixed-frontier"),
+    ):
         ids = [spec.spec_id for spec in specs]
         if strict and label == "fixed-frontier":
             answers = _read_shard(run_id, f"sealed/{remote}", ids, strict=True)
@@ -304,9 +354,10 @@ def final(root: Path, run_id: str) -> dict:
         else:
             answers = _get(run_id, f"sealed/{remote}/answers.json")
         if label in {"gemma-base", "gemma-sft"}:
-            shard_ids = manifest["final_shards"] if strict else [ids[i:i + 4] for i in range(0, len(ids), 4)]
+            shard_ids = manifest["final_shards"] if strict else [ids[i : i + 4] for i in range(0, len(ids), 4)]
             parts = [
-                value for index, keys in enumerate(shard_ids)
+                value
+                for index, keys in enumerate(shard_ids)
                 if (value := _read_shard(run_id, f"sealed/{remote}/part-{index}", keys, strict)) is not None
             ]
             expected = lock["digest"] if label == "gemma-sft" else None
@@ -326,16 +377,14 @@ def final(root: Path, run_id: str) -> dict:
                 (root / "final" / label / "usage.jsonl").write_bytes(ledger)
     left = outputs["gemma-base"]["problems"]
     right = outputs["gemma-sft"]["problems"]
-    pairs = [(a, b) for a, b in zip(left, right, strict=True)
-             if a["status"] == "scored" and b["status"] == "scored"]
+    pairs = [(a, b) for a, b in zip(left, right, strict=True) if a["status"] == "scored" and b["status"] == "scored"]
     paired_base = summarize([a for a, _ in pairs])
     paired_sft = summarize([b for _, b in pairs])
     result = {
         "expected_each": len(specs),
         "fully_paired": all(summary["scored"] == len(specs) for summary in outputs.values()),
         "models": {
-            label: {k: value for k, value in summary.items() if k != "problems"}
-            for label, summary in outputs.items()
+            label: {k: value for k, value in summary.items() if k != "problems"} for label, summary in outputs.items()
         },
         "paired_gemma": {
             "evaluated_both": len(pairs),
@@ -361,8 +410,9 @@ def main() -> None:
     parser.add_argument("--training-root", action="append", type=Path, default=[])
     args = parser.parse_args()
     if args.action in ("prepare", "lock-training"):
-        result = prepare(args.root, restrict_to_recorded=args.action == "lock-training",
-                         training_roots=tuple(args.training_root))
+        result = prepare(
+            args.root, restrict_to_recorded=args.action == "lock-training", training_roots=tuple(args.training_root)
+        )
     elif args.action == "development":
         result = development(args.root, args.run_id, args.name)
         result = {k: value for k, value in result.items() if k != "problems"}

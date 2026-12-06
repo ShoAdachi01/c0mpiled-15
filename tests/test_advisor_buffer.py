@@ -25,9 +25,13 @@ def test_frontier_http_and_raw_verifier_feedback(monkeypatch) -> None:
         assert request.full_url == "https://example.test/v1/chat/completions"
         assert request.get_header("Authorization") == "Bearer test-key"
         assert timeout == 10
-        return BytesIO(json.dumps({
-            "choices": [{"message": {"content": next(responses)}}],
-        }).encode())
+        return BytesIO(
+            json.dumps(
+                {
+                    "choices": [{"message": {"content": next(responses)}}],
+                }
+            ).encode()
+        )
 
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
     monkeypatch.setattr("evolft.advisor.urlopen", open_request)
@@ -37,13 +41,16 @@ def test_frontier_http_and_raw_verifier_feedback(monkeypatch) -> None:
     second = VerifyResult(False, 0.8, "rounding mismatch", {"delta": -1})
     final = VerifyResult(True, 1.0, "ok")
     verified = {
-        "draft one": first, "draft two": second, "final answer": final,
+        "draft one": first,
+        "draft two": second,
+        "final answer": final,
     }
 
     advisor = OpenAICompatAdvisor("https://example.test/v1/", "frontier", timeout=10)
     advisor.preflight_check()
     assert requests.pop() == {
-        "model": "frontier", "messages": [{"role": "user", "content": "Reply OK"}],
+        "model": "frontier",
+        "messages": [{"role": "user", "content": "Reply OK"}],
     }
     assert advisor.solve(task, problem, verified.__getitem__) == ("final answer", final)
     assert requests[0]["model"] == "frontier"
@@ -54,13 +61,16 @@ def test_frontier_http_and_raw_verifier_feedback(monkeypatch) -> None:
         assert json.loads(messages[-1]["content"].split("\n", 1)[1]) == asdict(result)
 
 
-@pytest.mark.parametrize(("status", "reason", "match"), [
-    (400, "Bad Request", "HTTP 400"),
-    (401, "Unauthorized", "HTTP 401"),
-    (403, "Forbidden", "HTTP 403"),
-    (404, "Not Found", "HTTP 404"),
-    (None, "DNS resolution failed", "DNS resolution failed"),
-])
+@pytest.mark.parametrize(
+    ("status", "reason", "match"),
+    [
+        (400, "Bad Request", "HTTP 400"),
+        (401, "Unauthorized", "HTTP 401"),
+        (403, "Forbidden", "HTTP 403"),
+        (404, "Not Found", "HTTP 404"),
+        (None, "DNS resolution failed", "DNS resolution failed"),
+    ],
+)
 def test_frontier_request_errors_raise(monkeypatch, status, reason, match) -> None:
     def unavailable(request, *, timeout):
         if status is None:
@@ -118,7 +128,8 @@ def test_retry_cap_and_proposal_fallback(monkeypatch) -> None:
     monkeypatch.setattr(advisor, "_chat", malformed)
     failure = VerifyResult(False, 0.1, "wrong")
     assert advisor.solve(task, seeds[0], lambda _: failure, max_retries=1) == (
-        "invalid JSON", failure,
+        "invalid JSON",
+        failure,
     )
     assert len(attempts) == 2
     fallbacks = advisor.propose_problems(task, seeds, {}, [], 2, random.Random(5))
@@ -156,10 +167,16 @@ def test_frontier_proposals_preserve_power_pcb_metadata(monkeypatch) -> None:
         assert request["failures"] == failures
         assert request["recent_scores"] == scores
         assert request["seeds"][0] == {"id": seed.id, "prompt": seed.prompt}
-        return "```json\n" + json.dumps([
-            {"source_seed_id": seed.id, "prompt": prompt, "metadata": {"ignored": True}},
-            {"source_seed_id": "unknown", "prompt": "invalid"},
-        ]) + "\n```"
+        return (
+            "```json\n"
+            + json.dumps(
+                [
+                    {"source_seed_id": seed.id, "prompt": prompt, "metadata": {"ignored": True}},
+                    {"source_seed_id": "unknown", "prompt": "invalid"},
+                ]
+            )
+            + "\n```"
+        )
 
     monkeypatch.setattr(advisor, "_chat", propose)
     proposed, replay = advisor.propose_problems(task, seeds, failures, scores, 2, random.Random(5))
@@ -172,8 +189,13 @@ def test_frontier_proposals_preserve_power_pcb_metadata(monkeypatch) -> None:
 
 def rollout(problem: Problem, passed: bool, score: float, completion: str = "answer") -> RolloutRecord:
     return RolloutRecord(
-        problem.id, None, score, passed, reason="ok" if passed else "wrong",
-        prompt=problem.prompt, completion=completion,
+        problem.id,
+        None,
+        score,
+        passed,
+        reason="ok" if passed else "wrong",
+        prompt=problem.prompt,
+        completion=completion,
     )
 
 
@@ -190,10 +212,10 @@ def test_buffer_admits_all_fail_grpo_only_with_enough_score_spread() -> None:
         local = [rollout(problem, False, score) for score in scores]
         buffer.add_outcome(problem, local, rollout(problem, False, 0.0))
 
-    assert {
-        problem.id: [row.score for row in rows]
-        for problem, rows in buffer.grpo_pool.values()
-    } == {"varied": [0.0, 0.14, 0.32, 0.58], "at_threshold": [0.1, 0.15]}
+    assert {problem.id: [row.score for row in rows] for problem, rows in buffer.grpo_pool.values()} == {
+        "varied": [0.0, 0.14, 0.32, 0.58],
+        "at_threshold": [0.1, 0.15],
+    }
 
 
 def test_buffer_keeps_highest_verified_sft_example_per_problem() -> None:
@@ -205,13 +227,15 @@ def test_buffer_keeps_highest_verified_sft_example_per_problem() -> None:
         buffer.add_outcome(problem, [], frontier)
 
     assert not buffer.should_trigger_ft(2, 2)
-    best, = buffer.sft_pool.values()
+    (best,) = buffer.sft_pool.values()
     assert best.score == 0.9
     assert best.completion == lower.completion
 
-    restored = TrainingBuffer.from_dict({
-        "sft_pool": {"old-lower": lower.to_dict(), "old-higher": higher.to_dict()},
-    })
+    restored = TrainingBuffer.from_dict(
+        {
+            "sft_pool": {"old-lower": lower.to_dict(), "old-higher": higher.to_dict()},
+        }
+    )
     assert restored.sft_pool == {"old-higher": best}
     assert not restored.should_trigger_ft(2, 2)
     restored.consume_for_ft(1, [], ["old-higher"])
@@ -227,17 +251,19 @@ def test_buffer_routes_and_deduplicates_verified_examples() -> None:
     unsolved = Problem("unsolved", "unsolved prompt")
 
     for _ in range(2):
-        buffer.add_outcome(hard, [rollout(hard, False, .95)], rollout(hard, True, .5))
+        buffer.add_outcome(hard, [rollout(hard, False, 0.95)], rollout(hard, True, 0.5))
     assert len(buffer.sft_pool) == 1
 
-    mixed_rows = [rollout(mixed, True, .8), rollout(mixed, False, .4)]
-    buffer.add_outcome(mixed, mixed_rows, rollout(mixed, True, .95))
-    buffer.add_outcome(easy, [rollout(easy, True, .9)], rollout(easy, True, 1.0))
+    mixed_rows = [rollout(mixed, True, 0.8), rollout(mixed, False, 0.4)]
+    buffer.add_outcome(mixed, mixed_rows, rollout(mixed, True, 0.95))
+    buffer.add_outcome(easy, [rollout(easy, True, 0.9)], rollout(easy, True, 1.0))
     buffer.add_outcome(
-        dropped, [rollout(dropped, True, .8), rollout(dropped, False, .5)],
-        rollout(dropped, False, .0), dropped=True,
+        dropped,
+        [rollout(dropped, True, 0.8), rollout(dropped, False, 0.5)],
+        rollout(dropped, False, 0.0),
+        dropped=True,
     )
-    buffer.add_outcome(unsolved, [rollout(unsolved, False, .3)], rollout(unsolved, False, .4))
+    buffer.add_outcome(unsolved, [rollout(unsolved, False, 0.3)], rollout(unsolved, False, 0.4))
 
     assert len(buffer.grpo_pool) == 1
     assert len(buffer.sft_pool) == 2

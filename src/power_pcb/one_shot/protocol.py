@@ -26,7 +26,9 @@ _CAP_FOOTPRINTS = ", ".join(
     f"{name} ({tech.min_w_mm:g}, {tech.min_h_mm:g}, {tech.energy_density_mj_per_mm2:g})"
     for name, tech in CAP_CATALOG.items()
 )
-SYSTEM = SYSTEM_PROMPT + f"""
+SYSTEM = (
+    SYSTEM_PROMPT
+    + f"""
 Return one complete object with every electrical and board field shown above. Use JSON numbers, not numeric strings.
 When snubber_enabled is true, placements must also include Rsnub and Csnub. Give all four placement fields
 for every component. The grader does not infer positions, round rotations, or substitute an invalid side.
@@ -53,12 +55,15 @@ Footprint calculation (area in mm², E in mJ):
   Multiply w by 1.35 for interleaved_2phase_buck or 1.45 for two_stage_buck.
 - Rsnub and Csnub: each 2.0 × 1.25 mm before rotation.
 """
+)
 
 
 def near_training_spec(a: PowerSpec, b: PowerSpec) -> bool:
     pairs = (
-        (a.vin_v, b.vin_v, 1.0), (a.vout_target_v, b.vout_target_v, 0.35),
-        (a.i_load_a, b.i_load_a, 0.75), (a.max_area_mm2, b.max_area_mm2, 35),
+        (a.vin_v, b.vin_v, 1.0),
+        (a.vout_target_v, b.vout_target_v, 0.35),
+        (a.i_load_a, b.i_load_a, 0.75),
+        (a.max_area_mm2, b.max_area_mm2, 35),
         (a.max_ripple_mv, b.max_ripple_mv, 4),
     )
     return sum(abs(x - y) > threshold for x, y, threshold in pairs) < 3
@@ -81,7 +86,10 @@ def format_one_shot_prompt(spec: PowerSpec) -> str:
 
 
 def _draw_final_specs(
-    seed: int, vin_groups: tuple[tuple[float, ...], ...], known: list[PowerSpec], prefix: str,
+    seed: int,
+    vin_groups: tuple[tuple[float, ...], ...],
+    known: list[PowerSpec],
+    prefix: str,
     accept: Callable[[PowerSpec], bool] | None = None,
 ) -> list[PowerSpec]:
     rng = Random(seed)
@@ -98,8 +106,11 @@ def _draw_final_specs(
                 width = rng.randint(25, 37)
                 height = rng.randint(19, 27)
                 case = PowerSpec(
-                    spec_id=f"{prefix}_{seq:02d}", name=f"Sealed supply design {seq:02d}",
-                    vin_v=vin, vout_target_v=vout, i_load_a=load,
+                    spec_id=f"{prefix}_{seq:02d}",
+                    name=f"Sealed supply design {seq:02d}",
+                    vin_v=vin,
+                    vout_target_v=vout,
+                    i_load_a=load,
                     i_step_low_a=round(load * rng.choice((0.3, 0.45, 0.6)), 1),
                     i_step_high_a=round(load * rng.choice((1.12, 1.21, 1.33)), 1),
                     max_ripple_mv=rng.choice((31.0, 37.0, 43.0, 49.0, 57.0)),
@@ -107,7 +118,8 @@ def _draw_final_specs(
                     target_efficiency=rng.choice((0.86, 0.88, 0.89, 0.90)),
                     max_area_mm2=round(width * height * rng.choice((0.84, 0.89, 0.94))),
                     v_ds_max_v=round(max(16.0, 2.6 * vin), 1),
-                    board_max_w_mm=width, board_max_h_mm=height,
+                    board_max_w_mm=width,
+                    board_max_h_mm=height,
                     base_parasitic_nh=rng.choice((2.2, 3.1, 4.5, 5.6)),
                     difficulty="final",
                     description="Supply a regulated step-down rail under the specified load transient.",
@@ -151,13 +163,17 @@ def _json_bytes(obj: object) -> bytes:
 
 
 def freeze(
-    out: Path, repo: Path, *, witness_dir: Path, prove: Callable[[PowerSpec], str | None],
-    training_specs: Iterable[PowerSpec] = (), seed: int | None = None,
+    out: Path,
+    repo: Path,
+    *,
+    witness_dir: Path,
+    prove: Callable[[PowerSpec], str | None],
+    training_specs: Iterable[PowerSpec] = (),
+    seed: int | None = None,
 ) -> None:
     """Publish only held-back specs and commitments after every case has a verified solution."""
     out, repo, witness_dir = out.resolve(), repo.resolve(), witness_dir.resolve()
-    if (witness_dir.is_relative_to(repo) or witness_dir.is_relative_to(out)
-            or out.is_relative_to(witness_dir)):
+    if witness_dir.is_relative_to(repo) or witness_dir.is_relative_to(out) or out.is_relative_to(witness_dir):
         raise ValueError("Keep feasibility witnesses outside the repository and the public run directory")
     if out.exists() or witness_dir.exists():
         raise FileExistsError("Use new public and private output directories for a new seal")
@@ -165,7 +181,10 @@ def freeze(
     simulator_version = subprocess.check_output(["ngspice", "--version"], text=True).splitlines()[1].strip()
     git_base = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
     sources = (
-        "pyproject.toml", "uv.lock", "scripts/modal_power_pcb_one_shot.py", "scripts/modal_power_pcb_search.py",
+        "pyproject.toml",
+        "uv.lock",
+        "scripts/modal_power_pcb_one_shot.py",
+        "scripts/modal_power_pcb_search.py",
         "scripts/run_power_pcb_one_shot.py",
         *(path.relative_to(repo).as_posix() for path in sorted((repo / "src").rglob("*.py"))),
     )
@@ -186,8 +205,9 @@ def freeze(
         return True
 
     groups = ((7.0, 9.0, 11.0), (12.5, 14.5, 17.5), (19.5, 22.0, 28.0), (31.5, 36.5, 45.5))
-    specs = _draw_final_specs(seed, groups, get_seed_specs() + development + training_specs,
-                              "sealed_v2", verify_witness)
+    specs = _draw_final_specs(
+        seed, groups, get_seed_specs() + development + training_specs, "sealed_v2", verify_witness
+    )
     witness_data = _json_bytes(witnesses)
     cases = _json_bytes([spec.to_dict() for spec in specs])
     dev_cases = _json_bytes([spec.to_dict() for spec in development])
@@ -198,9 +218,11 @@ def freeze(
         raise RuntimeError("Evaluation source changed while verifying final specifications: " + ", ".join(changed))
     manifest = {
         "protocol_version": STRICT_PROTOCOL_VERSION,
-        "seed": seed, "case_count": len(specs),
+        "seed": seed,
+        "case_count": len(specs),
         "rule": "3 cases in each of 4 input-voltage strata; require an independently rescored passing witness; reject near training and prior evaluation specifications",
-        "sealed_specs_sha256": sha256(cases).hexdigest(), "system_prompt_sha256": sha256(prompt).hexdigest(),
+        "sealed_specs_sha256": sha256(cases).hexdigest(),
+        "system_prompt_sha256": sha256(prompt).hexdigest(),
         "development_specs_sha256": sha256(dev_cases).hexdigest(),
         "excluded_training_specs_sha256": sha256(_json_bytes([spec.to_dict() for spec in training_specs])).hexdigest(),
         "final_shards": [[spec.spec_id for spec in shard_specs(specs, shard)] for shard in range(3)],
@@ -212,18 +234,43 @@ def freeze(
         "ngspice": simulator_version,
         "pass_rule": "Strict design schema followed by unchanged PowerPCB DRC and ngspice electrical thresholds.",
         "one_shot_rule": "Exactly one generation per model/spec. No examples, retries, edits, or simulator feedback.",
-        "base_and_sft": {"model": BASE_MODEL, "revision": GEMMA_REVISION, "temperature": 0,
-                         "max_new_tokens": 2048, "max_seq_length": 4096, "batch_size": 1,
-                         "inference_gpu": "H100", "training_gpu": "A100", "attention": "sdpa",
-                         "fast_generation": False, "compile": False, "lora_rank": 32, "seed": 42},
-        "frontier": {"model": FRONTIER_MODEL, "provider": "primeintellect", "temperature": 0,
-                     "max_tokens": 6144, "reasoning_effort": "low"},
+        "base_and_sft": {
+            "model": BASE_MODEL,
+            "revision": GEMMA_REVISION,
+            "temperature": 0,
+            "max_new_tokens": 2048,
+            "max_seq_length": 4096,
+            "batch_size": 1,
+            "inference_gpu": "H100",
+            "training_gpu": "A100",
+            "attention": "sdpa",
+            "fast_generation": False,
+            "compile": False,
+            "lora_rank": 32,
+            "seed": 42,
+        },
+        "frontier": {
+            "model": FRONTIER_MODEL,
+            "provider": "primeintellect",
+            "temperature": 0,
+            "max_tokens": 6144,
+            "reasoning_effort": "low",
+        },
         "development_sets": ["original Holdout 6", "original OOD 4", "previous final 12"],
         "selection_rule": {
             "eligibility": "all development cases scored and adapter reload digest matches",
-            "rank": ["max all_specs_passed", "max ngspice_converged", "max drc_passed", "max valid_design_json",
-                     "min violation_count", "min out_of_bounds_mm", "min overlap_area_mm2",
-                     "min clearance_shortfall_mm", "max mean_score", "min optimizer_updates"],
+            "rank": [
+                "max all_specs_passed",
+                "max ngspice_converged",
+                "max drc_passed",
+                "max valid_design_json",
+                "min violation_count",
+                "min out_of_bounds_mm",
+                "min overlap_area_mm2",
+                "min clearance_shortfall_mm",
+                "max mean_score",
+                "min optimizer_updates",
+            ],
         },
     }
     witness_dir.mkdir(mode=0o700, parents=True, exist_ok=False)

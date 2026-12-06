@@ -135,14 +135,7 @@ def score_evaluated_design(
         s_ring = 0.50 * math.exp(-4.0 * (ring_ratio - 1.0))
 
     # Weighted composite performance
-    perf = (
-        0.10 * s_vout
-        + 0.24 * s_eff
-        + 0.20 * s_rip
-        + 0.16 * s_trans
-        + 0.16 * s_area
-        + 0.14 * s_ring
-    )
+    perf = 0.10 * s_vout + 0.24 * s_eff + 0.20 * s_rip + 0.16 * s_trans + 0.16 * s_area + 0.14 * s_ring
 
     # Check hard engineering constraints for pass/fail & failure diagnostics
     hard_failures: list[tuple[str, float]] = []

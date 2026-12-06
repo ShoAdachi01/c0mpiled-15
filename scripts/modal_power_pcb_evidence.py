@@ -14,10 +14,14 @@ image = (
     modal.Image.debian_slim(python_version="3.12")
     .apt_install("ngspice")
     .uv_sync(str(ROOT), extras=["gpu"], extra_options="--no-dev")
-    .env({
-        "PYTHONPATH": "/opt/evolft/src", "POWER_PCB_BACKEND": "ngspice",
-        "HF_HOME": "/data/hf", "UNSLOTH_COMPILE_DISABLE": "1",
-    })
+    .env(
+        {
+            "PYTHONPATH": "/opt/evolft/src",
+            "POWER_PCB_BACKEND": "ngspice",
+            "HF_HOME": "/data/hf",
+            "UNSLOTH_COMPILE_DISABLE": "1",
+        }
+    )
     .add_local_dir(ROOT / "src", remote_path="/opt/evolft/src")
 )
 
@@ -39,11 +43,16 @@ def collect(run_id: str, mode: str, adapter: str, search_seconds: int, search_ev
     out = Path("/data/demo") / run_id / mode
     out.mkdir(parents=True, exist_ok=True)
     with (out / "configuration.json").open("x") as config_file:
-        json.dump({"mode": mode, "adapter": adapter, "search_seconds": search_seconds, "search_evals": search_evals}, config_file)
+        json.dump(
+            {"mode": mode, "adapter": adapter, "search_seconds": search_seconds, "search_evals": search_evals},
+            config_file,
+        )
     config = RunConfig(
-        task="power_pcb", trainer="grpo",
+        task="power_pcb",
+        trainer="grpo",
         model_name="unsloth/gemma-4-E4B-it-unsloth-bnb-4bit",
-        max_seq_length=4096, max_completion_length=1536,
+        max_seq_length=4096,
+        max_completion_length=1536,
     )
     trainer = build_trainer(config)
     if adapter:
@@ -104,7 +113,9 @@ def collect(run_id: str, mode: str, adapter: str, search_seconds: int, search_ev
                 break
         report["search"] = {
             "elapsed_seconds": time.monotonic() - search_start,
-            "evaluations": evaluations, "evaluation_cap": search_evals, "time_cap_seconds": search_seconds,
+            "evaluations": evaluations,
+            "evaluation_cap": search_evals,
+            "time_cap_seconds": search_seconds,
             "selected_example_prompts": [q for q, _ in examples],
         }
         report["holdout"] = evaluate("holdout", task.get_holdout(), examples)

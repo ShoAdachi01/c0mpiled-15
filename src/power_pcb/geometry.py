@@ -10,8 +10,12 @@ from power_pcb.schema import CAP_CATALOG, PcbDesign, PowerSpec
 
 EDGE_MARGIN_MM = 0.5
 DRC_SEVERITY_FIELDS = (
-    "violation_count", "overlap_area_mm2", "clearance_shortfall_mm", "out_of_bounds_mm",
-    "board_oversize_mm", "trace_width_shortfall_mm",
+    "violation_count",
+    "overlap_area_mm2",
+    "clearance_shortfall_mm",
+    "out_of_bounds_mm",
+    "board_oversize_mm",
+    "trace_width_shortfall_mm",
 )
 
 
@@ -133,9 +137,7 @@ class GeometryResult:
         }
 
 
-def compute_component_footprint(
-    name: str, spec: PowerSpec, design: PcbDesign
-) -> tuple[float, float, str]:
+def compute_component_footprint(name: str, spec: PowerSpec, design: PcbDesign) -> tuple[float, float, str]:
     """Compute realistic physical `(w_mm, h_mm, kind)` from electrical ratings.
 
     Uses stored-energy scaling (`E_L = 0.5 * L * I^2`, `E_C = 0.5 * C * V^2`)
@@ -286,8 +288,10 @@ def analyze_pcb_geometry(spec: PowerSpec, design: PcbDesign) -> GeometryResult:
                     y_mm=box.cy_mm,
                     measurements={
                         "out_of_bounds_mm": math.hypot(left + right, bottom + top),
-                        "left_protrusion_mm": left, "right_protrusion_mm": right,
-                        "bottom_protrusion_mm": bottom, "top_protrusion_mm": top,
+                        "left_protrusion_mm": left,
+                        "right_protrusion_mm": right,
+                        "bottom_protrusion_mm": bottom,
+                        "top_protrusion_mm": top,
                     },
                 )
             )
@@ -324,9 +328,7 @@ def analyze_pcb_geometry(spec: PowerSpec, design: PcbDesign) -> GeometryResult:
                 violations.append(
                     DrcViolation(
                         code="drc_clearance_violation",
-                        message=(
-                            f"{b1.name}-{b2.name} clearance {gap:.2f}mm < {spec.min_clearance_mm:.2f}mm"
-                        ),
+                        message=(f"{b1.name}-{b2.name} clearance {gap:.2f}mm < {spec.min_clearance_mm:.2f}mm"),
                         components=[b1.name, b2.name],
                         x_mm=(b1.cx_mm + b2.cx_mm) / 2.0,
                         y_mm=(b1.cy_mm + b2.cy_mm) / 2.0,
@@ -363,10 +365,16 @@ def analyze_pcb_geometry(spec: PowerSpec, design: PcbDesign) -> GeometryResult:
     traces.extend(_route_manhattan("VIN", (cin.cx_mm, cin.cy_mm), (qhs.cx_mm, qhs.cy_mm), design.trace_width_mm, "top"))
     traces.extend(_route_manhattan("SW", (qhs.cx_mm, qhs.cy_mm), (qls.cx_mm, qls.cy_mm), design.trace_width_mm, "top"))
     traces.extend(_route_manhattan("SW", sw_mid, (l1.cx_mm, l1.cy_mm), design.trace_width_mm, "top"))
-    traces.extend(_route_manhattan("VOUT", (l1.cx_mm, l1.cy_mm), (cout.cx_mm, cout.cy_mm), design.trace_width_mm, "top"))
+    traces.extend(
+        _route_manhattan("VOUT", (l1.cx_mm, l1.cy_mm), (cout.cx_mm, cout.cy_mm), design.trace_width_mm, "top")
+    )
     # Return GND path on bottom copper plane
-    traces.extend(_route_manhattan("GND", (qls.cx_mm, qls.cy_mm), (cin.cx_mm, cin.cy_mm), design.trace_width_mm * 1.2, "bottom"))
-    traces.extend(_route_manhattan("GND", (cout.cx_mm, cout.cy_mm), (qls.cx_mm, qls.cy_mm), design.trace_width_mm * 1.2, "bottom"))
+    traces.extend(
+        _route_manhattan("GND", (qls.cx_mm, qls.cy_mm), (cin.cx_mm, cin.cy_mm), design.trace_width_mm * 1.2, "bottom")
+    )
+    traces.extend(
+        _route_manhattan("GND", (cout.cx_mm, cout.cy_mm), (qls.cx_mm, qls.cy_mm), design.trace_width_mm * 1.2, "bottom")
+    )
 
     if design.snubber_enabled and "Rsnub" in boxes and "Csnub" in boxes:
         rs = boxes["Rsnub"]
@@ -391,10 +399,7 @@ def analyze_pcb_geometry(spec: PowerSpec, design: PcbDesign) -> GeometryResult:
     # Plus extra via inductance if hot-loop components span opposite sides
     side_penalty_nh = 2.5 if len({cin.side, qhs.side, qls.side}) > 1 else 0.0
     l_par_sw_nh = (
-        spec.base_parasitic_nh
-        + 0.45 * loop_perim_mm
-        + 0.12 * math.sqrt(max(0.0, hot_loop_area_mm2))
-        + side_penalty_nh
+        spec.base_parasitic_nh + 0.45 * loop_perim_mm + 0.12 * math.sqrt(max(0.0, hot_loop_area_mm2)) + side_penalty_nh
     )
 
     # Copper sheet resistance: 1oz Cu ~ 0.49 mOhm/sq at 25C, ~0.58 mOhm/sq at 70C

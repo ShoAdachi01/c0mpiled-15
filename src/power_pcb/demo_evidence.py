@@ -36,11 +36,15 @@ def measure_answer(
     geometry, design, sim = result.geometry, result.design, result.sim
     measurable = bool(sim and sim.converged and sim.backend == "ngspice")
     row.update(
-        status="scored", reason=result.reason, score=result.score, passed=result.passed,
+        status="scored",
+        reason=result.reason,
+        score=result.score,
+        passed=result.passed,
         stages={
             "valid_design_json": design is not None,
             "drc_passed": bool(geometry and geometry.drc_passed),
-            "ngspice_converged": measurable, "all_specs_passed": result.passed,
+            "ngspice_converged": measurable,
+            "all_specs_passed": result.passed,
         },
         drc_violations=[v.to_dict() for v in geometry.violations] if geometry else [],
         electrical_status="measured" if measurable else "not_measured",
@@ -48,9 +52,11 @@ def measure_answer(
     if geometry and design:
         row["drc_severity"] = geometry.drc_severity()
         row["board"] = {
-            "area_mm2": geometry.board_area_mm2, "cap_mm2": spec.max_area_mm2,
+            "area_mm2": geometry.board_area_mm2,
+            "cap_mm2": spec.max_area_mm2,
             "area_over_limit_mm2": geometry.board_area_mm2 - spec.max_area_mm2,
-            "width_mm": design.board_w_mm, "height_mm": design.board_h_mm,
+            "width_mm": design.board_w_mm,
+            "height_mm": design.board_h_mm,
         }
         row["component_boxes"] = {name: box.to_dict() for name, box in geometry.boxes.items()}
         write_json(path / "design.json", design.to_dict())
@@ -89,8 +95,12 @@ def annotate_serialized_design(row: dict, completion: str, spec: PowerSpec, *, s
         if width is not None and height is not None and width > 0 and height > 0:
             area = width * height
             row["board"] = {
-                "area_mm2": area, "cap_mm2": spec.max_area_mm2, "area_over_limit_mm2": area - spec.max_area_mm2,
-                "width_mm": width, "height_mm": height, "from_submitted_dimensions": True,
+                "area_mm2": area,
+                "cap_mm2": spec.max_area_mm2,
+                "area_over_limit_mm2": area - spec.max_area_mm2,
+                "width_mm": width,
+                "height_mm": height,
+                "from_submitted_dimensions": True,
             }
 
 
@@ -99,15 +109,13 @@ def summarize(rows: list[dict]) -> dict:
     geometry = [row["drc_severity"] for row in scored if "drc_severity" in row]
     return {
         "attempted": sum(row["status"] != "pending" for row in rows),
-        "scored": len(scored), "total": len(rows),
+        "scored": len(scored),
+        "total": len(rows),
         "mean_score": round(sum(row["score"] for row in scored) / len(scored), 4) if scored else None,
         "stages": {
             stage: sum(row["stages"].get(stage, False) for row in scored)
             for stage in ("json_valid", "valid_design_json", "drc_passed", "ngspice_converged", "all_specs_passed")
         },
-        "drc_severity": {
-            metric: round(sum(row[metric] for row in geometry), 6)
-            for metric in DRC_SEVERITY_FIELDS
-        },
+        "drc_severity": {metric: round(sum(row[metric] for row in geometry), 6) for metric in DRC_SEVERITY_FIELDS},
         "problems": rows,
     }

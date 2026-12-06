@@ -223,7 +223,9 @@ def board_dimension_feedback(spec: PowerSpec, completion: str, *, strict: bool =
         except ValueError:
             actual = None
         fields[name] = {
-            "actual_mm": actual, "min_mm": BOARD_MIN_MM, "max_mm": min(BOARD_MAX_MM, maximum),
+            "actual_mm": actual,
+            "min_mm": BOARD_MIN_MM,
+            "max_mm": min(BOARD_MAX_MM, maximum),
         }
     return fields
 
@@ -311,8 +313,7 @@ def parse_design_json(completion: str, *, strict: bool = False) -> tuple[PcbDesi
         # Physical sanity bounds (prevents non-physical hacks / NaN explosions)
         if not (50.0 <= f_sw_khz <= 3000.0):
             return None, "param_out_of_range:f_sw_khz"
-        if not (BOARD_MIN_MM <= board_w_mm <= BOARD_MAX_MM
-                and BOARD_MIN_MM <= board_h_mm <= BOARD_MAX_MM):
+        if not (BOARD_MIN_MM <= board_w_mm <= BOARD_MAX_MM and BOARD_MIN_MM <= board_h_mm <= BOARD_MAX_MM):
             return None, "param_out_of_range:board_size"
         if not (0.22 <= inductor_uh <= 220.0):
             return None, "param_out_of_range:inductor_uh"

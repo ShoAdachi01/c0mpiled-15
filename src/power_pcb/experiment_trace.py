@@ -29,19 +29,22 @@ class TrainingTrace:
         self.publish()
 
     def publish(self, *, status: str = "running", error_type: str | None = None) -> None:
-        write_json(self.path, {
-            "pid": os.getpid(),
-            "status": status,
-            "error_type": error_type,
-            "started": self.started,
-            "started_at_unix": self.started_at,
-            "last_transition_at_unix": time.time(),
-            "phases": [{"name": name, "started": start} for name, start in self.stack],
-            "seconds": self.totals,
-            "sft_updates": self.sft_updates,
-            "grpo_updates": self.grpo_updates,
-            "first_grpo_started": self.first_grpo_started,
-        })
+        write_json(
+            self.path,
+            {
+                "pid": os.getpid(),
+                "status": status,
+                "error_type": error_type,
+                "started": self.started,
+                "started_at_unix": self.started_at,
+                "last_transition_at_unix": time.time(),
+                "phases": [{"name": name, "started": start} for name, start in self.stack],
+                "seconds": self.totals,
+                "sft_updates": self.sft_updates,
+                "grpo_updates": self.grpo_updates,
+                "first_grpo_started": self.first_grpo_started,
+            },
+        )
 
     def record_sft_update(self, updates: int) -> None:
         self.sft_updates = updates

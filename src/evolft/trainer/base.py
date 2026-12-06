@@ -57,9 +57,7 @@ def _extract_sft_pairs(golden_examples: list[Any]) -> list[tuple[str, str]]:
             prob = getattr(item, "problem", None)
             prompt = str(getattr(prob, "prompt", "") or "")
             completion = str(getattr(item, "completion", "") or "")
-        elif isinstance(item, RolloutRecord) or (
-            hasattr(item, "prompt") and hasattr(item, "completion")
-        ):
+        elif isinstance(item, RolloutRecord) or (hasattr(item, "prompt") and hasattr(item, "completion")):
             if not bool(getattr(item, "passed", True)):
                 continue
             prompt = str(getattr(item, "prompt", "") or "")
@@ -161,8 +159,7 @@ class BaseTrainer(ABC):
     """Abstract base class for Champion/Challenger fine-tuning backends."""
 
     @abstractmethod
-    def load_or_init(self, champion_adapter_path: str | None = None) -> None:
-        ...
+    def load_or_init(self, champion_adapter_path: str | None = None) -> None: ...
 
     @abstractmethod
     def generate(
@@ -170,8 +167,7 @@ class BaseTrainer(ABC):
         messages: list[dict[str, str]],
         max_new_tokens: int = 512,
         temperature: float = 0.0,
-    ) -> str:
-        ...
+    ) -> str: ...
 
     def generate_batch(
         self,
@@ -179,18 +175,13 @@ class BaseTrainer(ABC):
         max_new_tokens: int = 512,
         temperature: float = 0.0,
     ) -> list[str]:
-        return [
-            self.generate(m, max_new_tokens=max_new_tokens, temperature=temperature)
-            for m in batch_messages
-        ]
+        return [self.generate(m, max_new_tokens=max_new_tokens, temperature=temperature) for m in batch_messages]
 
     @abstractmethod
-    def snapshot_champion(self) -> Any:
-        ...
+    def snapshot_champion(self) -> Any: ...
 
     @abstractmethod
-    def restore_champion(self, snapshot: Any) -> None:
-        ...
+    def restore_champion(self, snapshot: Any) -> None: ...
 
     def blend_adapters(
         self,
@@ -198,12 +189,8 @@ class BaseTrainer(ABC):
         challenger_snapshot: Any,
         alpha: float,
     ) -> None:
-        if isinstance(champion_snapshot, (int, float)) and isinstance(
-            challenger_snapshot, (int, float)
-        ):
-            blended = (1.0 - float(alpha)) * float(champion_snapshot) + float(alpha) * float(
-                challenger_snapshot
-            )
+        if isinstance(champion_snapshot, (int, float)) and isinstance(challenger_snapshot, (int, float)):
+            blended = (1.0 - float(alpha)) * float(champion_snapshot) + float(alpha) * float(challenger_snapshot)
             self.restore_champion(blended)
         elif float(alpha) >= 0.5:
             self.restore_champion(challenger_snapshot)
@@ -232,9 +219,7 @@ class BaseTrainer(ABC):
         sft_examples: list[Any] | None = None,
         rollback_streak: int = 0,
         system_prompt_override: str | None = None,
-    ) -> tuple[list[RolloutRecord], dict[str, float]]:
-        ...
+    ) -> tuple[list[RolloutRecord], dict[str, float]]: ...
 
     @abstractmethod
-    def save_adapter(self, path: Path) -> None:
-        ...
+    def save_adapter(self, path: Path) -> None: ...

@@ -31,13 +31,7 @@ class LossBreakdown:
 
     @property
     def total_w(self) -> float:
-        return (
-            self.conduction_w
-            + self.switching_w
-            + self.dcr_w
-            + self.trace_w
-            + self.snubber_w
-        )
+        return self.conduction_w + self.switching_w + self.dcr_w + self.trace_w + self.snubber_w
 
     def to_dict(self) -> dict[str, float]:
         d = asdict(self)
@@ -83,9 +77,7 @@ class SimMetrics:
         }
 
 
-def _derived_electrical_params(
-    spec: PowerSpec, design: PcbDesign, geom: GeometryResult
-) -> dict[str, float]:
+def _derived_electrical_params(spec: PowerSpec, design: PcbDesign, geom: GeometryResult) -> dict[str, float]:
     """Compute realistic parasitic & loss parameters from design + PCB geometry."""
     n_phases = 2.0 if design.topology == "interleaved_2phase_buck" else 1.0
     f_sw = design.f_sw_khz * 1e3
@@ -132,7 +124,10 @@ def _derived_electrical_params(
     p_core = 0.015 * ((f_sw / 500e3) ** 1.45) * (design.inductor_uh**0.3) * max(1.0, spec.p_out_w / 10.0)
     if design.topology == "two_stage_buck":
         # Extra first-stage conversion loss (~2.5% of output power + switching)
-        p_stage1 = 0.022 * spec.p_out_w + 0.5 * spec.vin_v * (i_load * spec.vout_target_v / max(1.0, v_stage_in)) * t_sw_s * f_sw
+        p_stage1 = (
+            0.022 * spec.p_out_w
+            + 0.5 * spec.vin_v * (i_load * spec.vout_target_v / max(1.0, v_stage_in)) * t_sw_s * f_sw
+        )
         p_sw_total = p_sw_overlap + p_gate + p_coss + p_core + p_stage1
     else:
         p_sw_total = p_sw_overlap + p_gate + p_coss + p_core
@@ -219,41 +214,47 @@ def build_ngspice_netlist(
 
     if design.topology == "interleaved_2phase_buck":
         t_delay2 = t_per * 0.5
-        lines.extend([
-            f"V_PWM2 pwm2 0 PULSE(0 5 {t_delay2:.6g} {t_rise:.6g} {t_rise:.6g} {t_on:.6g} {t_per:.6g})",
-            f"V_PWM2N pwm2n 0 PULSE(5 0 {t_delay2:.6g} {t_rise:.6g} {t_rise:.6g} {t_on:.6g} {t_per:.6g})",
-            "S_HS2 vin_node sw2_raw pwm2 0 SW_FET",
-            "S_LS2 sw2_raw 0 pwm2n 0 SW_FET",
-            f"L_PAR_SW2 sw2_raw sw2 {max(0.5e-9, p['l_par_h'] * 0.6):.6g}",
-            f"C_OSS2 sw2 0 {p['c_oss_f']:.6g}",
-            f"L_MAIN2 sw2 lx2 {l_h:.6g} ic={spec.i_step_low_a / p['n_phases']:.6g}",
-            f"R_DCR2 lx2 vout_bus {r_dcr:.6g}",
-        ])
+        lines.extend(
+            [
+                f"V_PWM2 pwm2 0 PULSE(0 5 {t_delay2:.6g} {t_rise:.6g} {t_rise:.6g} {t_on:.6g} {t_per:.6g})",
+                f"V_PWM2N pwm2n 0 PULSE(5 0 {t_delay2:.6g} {t_rise:.6g} {t_rise:.6g} {t_on:.6g} {t_per:.6g})",
+                "S_HS2 vin_node sw2_raw pwm2 0 SW_FET",
+                "S_LS2 sw2_raw 0 pwm2n 0 SW_FET",
+                f"L_PAR_SW2 sw2_raw sw2 {max(0.5e-9, p['l_par_h'] * 0.6):.6g}",
+                f"C_OSS2 sw2 0 {p['c_oss_f']:.6g}",
+                f"L_MAIN2 sw2 lx2 {l_h:.6g} ic={spec.i_step_low_a / p['n_phases']:.6g}",
+                f"R_DCR2 lx2 vout_bus {r_dcr:.6g}",
+            ]
+        )
 
     if design.snubber_enabled:
-        lines.extend([
-            f"R_SNUB1 sw1 snub1 {design.snubber_r_ohm:.6g}",
-            f"C_SNUB1 snub1 0 {design.snubber_c_nf * 1e-9:.6g}",
-        ])
+        lines.extend(
+            [
+                f"R_SNUB1 sw1 snub1 {design.snubber_r_ohm:.6g}",
+                f"C_SNUB1 snub1 0 {design.snubber_c_nf * 1e-9:.6g}",
+            ]
+        )
 
-    lines.extend([
-        f"R_TRACE vout_bus vout {max(1e-4, r_trace):.6g}",
-        f"R_ESR vout cap_mid {r_esr:.6g}",
-        f"C_OUT cap_mid 0 {c_out_f:.6g} ic={spec.vout_target_v:.6g}",
-        "V_ISENSE vout vout_load 0",
-        f"I_LOAD vout_load 0 PULSE({spec.i_step_low_a:.6g} {spec.i_step_high_a:.6g} "
-        f"{t_step:.6g} {_LOAD_STEP_RISE_S:.6g} 1u {t_end:.6g} {t_end * 2:.6g})",
-        f".ic v(vout)={spec.vout_target_v:.6g}",
-        ".options reltol=5e-3 abstol=1e-9 vntol=1e-5 method=gear",
-        ".control",
-        "set wr_singlescale",
-        "set wr_vecnames",
-        f"tran {t_step_sim:.6g} {t_end:.6g} {t_steady_start:.6g} {t_step_sim:.6g} uic",
-        f"wrdata {out_data_path.as_posix()} v(vout) v(sw1) i(V_ISENSE)",
-        "quit",
-        ".endc",
-        ".end",
-    ])
+    lines.extend(
+        [
+            f"R_TRACE vout_bus vout {max(1e-4, r_trace):.6g}",
+            f"R_ESR vout cap_mid {r_esr:.6g}",
+            f"C_OUT cap_mid 0 {c_out_f:.6g} ic={spec.vout_target_v:.6g}",
+            "V_ISENSE vout vout_load 0",
+            f"I_LOAD vout_load 0 PULSE({spec.i_step_low_a:.6g} {spec.i_step_high_a:.6g} "
+            f"{t_step:.6g} {_LOAD_STEP_RISE_S:.6g} 1u {t_end:.6g} {t_end * 2:.6g})",
+            f".ic v(vout)={spec.vout_target_v:.6g}",
+            ".options reltol=5e-3 abstol=1e-9 vntol=1e-5 method=gear",
+            ".control",
+            "set wr_singlescale",
+            "set wr_vecnames",
+            f"tran {t_step_sim:.6g} {t_end:.6g} {t_steady_start:.6g} {t_step_sim:.6g} uic",
+            f"wrdata {out_data_path.as_posix()} v(vout) v(sw1) i(V_ISENSE)",
+            "quit",
+            ".endc",
+            ".end",
+        ]
+    )
 
     meta = {
         **p,
@@ -266,8 +267,12 @@ def build_ngspice_netlist(
 
 
 def _simulate_with_ngspice(
-    spec: PowerSpec, design: PcbDesign, geom: GeometryResult, timeout_s: float = 8.0,
-    *, artifacts_dir: Path | None = None,
+    spec: PowerSpec,
+    design: PcbDesign,
+    geom: GeometryResult,
+    timeout_s: float = 8.0,
+    *,
+    artifacts_dir: Path | None = None,
 ) -> SimMetrics:
     with tempfile.TemporaryDirectory(prefix="power_pcb_") as tmpdir:
         tmp = Path(tmpdir)
@@ -336,9 +341,7 @@ def _simulate_with_ngspice(
         )
 
 
-def _simulate_with_ode(
-    spec: PowerSpec, design: PcbDesign, geom: GeometryResult
-) -> SimMetrics:
+def _simulate_with_ode(spec: PowerSpec, design: PcbDesign, geom: GeometryResult) -> SimMetrics:
     """Calibrated pure-Python switching converter transient ODE solver (RK2).
 
     Used automatically when ngspice binary is absent (e.g., local unit tests on macOS).
@@ -532,7 +535,8 @@ def simulate_power_circuit(
     geom: GeometryResult,
     backend: SimBackend = "auto",
     timeout_s: float = 8.0,
-    *, artifacts_dir: Path | None = None,
+    *,
+    artifacts_dir: Path | None = None,
 ) -> SimMetrics:
     """Run Stage-2 power-stage simulation with ngspice (or ODE fallback)."""
     has_ngspice = shutil.which("ngspice") is not None

@@ -38,11 +38,13 @@ class TrainingBuffer:
         for outcome in self.recent_outcomes:
             counts.update(outcome["failure_reasons"])
             if not outcome["frontier_passed"] and not outcome["local_pass_rate"]:
-                unsolved.append({
-                    "problem_id": outcome["problem_id"],
-                    "prompt": outcome["prompt"],
-                    "failure_reasons": outcome["failure_reasons"],
-                })
+                unsolved.append(
+                    {
+                        "problem_id": outcome["problem_id"],
+                        "prompt": outcome["prompt"],
+                        "failure_reasons": outcome["failure_reasons"],
+                    }
+                )
         return {"reason_counts": dict(counts), "unsolved_problems": unsolved}
 
     @property
@@ -53,40 +55,48 @@ class TrainingBuffer:
         ]
 
     def add_outcome(
-        self, problem: Problem, local: list[RolloutRecord], frontier: RolloutRecord,
-        *, sft_score_margin: float = 0.15, enable_sft: bool = True, dropped: bool = False,
+        self,
+        problem: Problem,
+        local: list[RolloutRecord],
+        frontier: RolloutRecord,
+        *,
+        sft_score_margin: float = 0.15,
+        enable_sft: bool = True,
+        dropped: bool = False,
     ) -> None:
         pass_rate = sum(row.passed for row in local) / len(local) if local else 0.0
         best_score = max((row.score for row in local), default=0.0)
-        self.recent_outcomes.append({
-            "problem_id": problem.id,
-            "prompt": problem.prompt,
-            "local_pass_rate": pass_rate,
-            "local_best_score": best_score,
-            "frontier_passed": frontier.passed,
-            "frontier_score": frontier.score,
-            "failure_reasons": dict(Counter(
-                row.reason for row in [*local, frontier] if not row.passed and row.reason
-            )),
-        })
+        self.recent_outcomes.append(
+            {
+                "problem_id": problem.id,
+                "prompt": problem.prompt,
+                "local_pass_rate": pass_rate,
+                "local_best_score": best_score,
+                "frontier_passed": frontier.passed,
+                "frontier_score": frontier.score,
+                "failure_reasons": dict(
+                    Counter(row.reason for row in [*local, frontier] if not row.passed and row.reason)
+                ),
+            }
+        )
         del self.recent_outcomes[:-32]
 
         if dropped:
             return
         score_range = best_score - min((row.score for row in local), default=0.0)
         if len(local) >= 2 and (
-            0 < pass_rate < 1 or score_range >= 0.05
-            or math.isclose(score_range, 0.05, rel_tol=0, abs_tol=1e-12)
+            0 < pass_rate < 1 or score_range >= 0.05 or math.isclose(score_range, 0.05, rel_tol=0, abs_tol=1e-12)
         ):
             key = _content_key(problem.prompt, problem.metadata)
             self.grpo_pool[key] = (problem, local)
         target_score = best_score + sft_score_margin
         frontier_gain = frontier.score >= target_score or math.isclose(
-            frontier.score, target_score, rel_tol=0, abs_tol=1e-12,
+            frontier.score,
+            target_score,
+            rel_tol=0,
+            abs_tol=1e-12,
         )
-        if enable_sft and frontier.passed and frontier.completion.strip() and (
-            pass_rate == 0 or frontier_gain
-        ):
+        if enable_sft and frontier.passed and frontier.completion.strip() and (pass_rate == 0 or frontier_gain):
             # Keep existing keys valid for checkpoint consumption after resuming an older run.
             key = next(
                 (key for key, row in self.sft_pool.items() if row.problem_id == problem.id),
@@ -95,7 +105,8 @@ class TrainingBuffer:
             previous = self.sft_pool.get(key)
             if previous is None or frontier.score > previous.score:
                 self.sft_pool[key] = replace(
-                    frontier, completion=_normalize_completion(frontier.completion),
+                    frontier,
+                    completion=_normalize_completion(frontier.completion),
                 )
 
     def should_trigger_ft(self, min_grpo_problems: int, min_sft_examples: int | None) -> bool:
@@ -104,7 +115,9 @@ class TrainingBuffer:
         )
 
     def select_for_ft(
-        self, max_grpo_problems: int, max_sft_examples: int,
+        self,
+        max_grpo_problems: int,
+        max_sft_examples: int,
     ) -> tuple[list[str], list[str]]:
         return list(self.grpo_pool)[:max_grpo_problems], list(self.sft_pool)[:max_sft_examples]
 

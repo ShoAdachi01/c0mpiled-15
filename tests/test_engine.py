@@ -35,17 +35,17 @@ class ToyTask:
 
 class ToyTrainer(MockTrainer):
     def __init__(self, config, *, steps=None, fail_training=False):
-        super().__init__(config, initial_skill=.3, step_deltas=steps or [.3])
+        super().__init__(config, initial_skill=0.3, step_deltas=steps or [0.3])
         self.fail_training = fail_training
         self.trained = []
 
     def generate(self, messages, max_new_tokens=512, temperature=0.0):
-        return "verified long answer" if self.skill >= .5 else "incorrect long answer"
+        return "verified long answer" if self.skill >= 0.5 else "incorrect long answer"
 
     def train_generation(self, task, problems, generation, output_adapter_dir, **kwargs):
         self.trained.append(kwargs)
         if self.fail_training:
-            self.skill = .9
+            self.skill = 0.9
             raise RuntimeError("training interrupted")
         return super().train_generation(task, problems, generation, output_adapter_dir, **kwargs)
 
@@ -59,8 +59,7 @@ class ToyAdvisor(MockAdvisor):
     def propose_problems(self, task, seeds, failure_summary, solved_summary, count, rng):
         self.proposals.append((failure_summary, solved_summary))
         return [
-            Problem(f"new-{len(self.proposals)}-{i}", f"new prompt {len(self.proposals)}-{i}")
-            for i in range(count)
+            Problem(f"new-{len(self.proposals)}-{i}", f"new prompt {len(self.proposals)}-{i}") for i in range(count)
         ]
 
     def solve(self, task, problem, verify_fn, max_retries=2):
@@ -84,7 +83,11 @@ def test_failed_frontier_preflight_stops_before_trainer_initialization(tmp_path:
 
     config = RunConfig(trainer="mock", generations=1)
     loop = ContinuousFTLoop(
-        config, ToyTask(), UninitializedTrainer(config), RunStorage(tmp_path), UnavailableAdvisor(),
+        config,
+        ToyTask(),
+        UninitializedTrainer(config),
+        RunStorage(tmp_path),
+        UnavailableAdvisor(),
     )
     with pytest.raises(RuntimeError, match="Frontier unavailable"):
         loop.run()
@@ -110,8 +113,14 @@ def test_every_problem_has_parallel_frontier_and_local_rollouts(tmp_path: Path) 
             return super().solve(task, problem, verify_fn, max_retries)
 
     config = RunConfig(
-        trainer="mock", generations=1, problems_per_gen=3, replay_ratio=.33, min_sft_examples=3,
-        min_grpo_problems=2, max_explore_rounds_per_cycle=1, frontier_retries=5,
+        trainer="mock",
+        generations=1,
+        problems_per_gen=3,
+        replay_ratio=0.33,
+        min_sft_examples=3,
+        min_grpo_problems=2,
+        max_explore_rounds_per_cycle=1,
+        frontier_retries=5,
     )
     storage = RunStorage(tmp_path)
     trainer = ParallelTrainer(config)
@@ -120,7 +129,7 @@ def test_every_problem_has_parallel_frontier_and_local_rollouts(tmp_path: Path) 
     assert sorted(advisor.solves) == [("new-1-0", 5), ("new-1-1", 5), ("seed", 5)]
     assert not advisor.judged
     assert not trainer.trained
-    record, = storage.load_generations()
+    (record,) = storage.load_generations()
     assert record.explore_rounds == 1
     assert record.explored_problems == 3
     assert record.frontier_passed == 2
@@ -131,8 +140,13 @@ def test_every_problem_has_parallel_frontier_and_local_rollouts(tmp_path: Path) 
 
 def test_training_accumulates_across_capped_cycles_and_resumes(tmp_path: Path) -> None:
     config = RunConfig(
-        trainer="mock", generations=1, problems_per_gen=1, replay_ratio=0,
-        min_sft_examples=2, max_explore_rounds_per_cycle=1, audit_every_n_gens=1,
+        trainer="mock",
+        generations=1,
+        problems_per_gen=1,
+        replay_ratio=0,
+        min_sft_examples=2,
+        max_explore_rounds_per_cycle=1,
+        audit_every_n_gens=1,
         enable_frontier_judge=True,
     )
     task, storage, advisor = ToyTask(), RunStorage(tmp_path), ToyAdvisor()
@@ -156,19 +170,23 @@ def test_training_accumulates_across_capped_cycles_and_resumes(tmp_path: Path) -
 
     restored = ToyTrainer(config)
     assert ContinuousFTLoop(config, task, restored, storage, advisor).run() == second
-    assert restored.skill == .6
+    assert restored.skill == 0.6
     assert len(storage.load_generations()) == 2
 
 
 def test_rollback_preserves_unconsumed_examples(tmp_path: Path) -> None:
     config = RunConfig(
-        trainer="mock", generations=1, problems_per_gen=4, replay_ratio=0, min_sft_examples=2,
+        trainer="mock",
+        generations=1,
+        problems_per_gen=4,
+        replay_ratio=0,
+        min_sft_examples=2,
     )
-    trainer, storage = ToyTrainer(config, steps=[-.1]), RunStorage(tmp_path)
+    trainer, storage = ToyTrainer(config, steps=[-0.1]), RunStorage(tmp_path)
     state = ContinuousFTLoop(config, ToyTask(), trainer, storage, ToyAdvisor()).run()
     assert state["rollback_streak"] == 1
     assert state["champion_adapter_path"] is None
-    assert trainer.skill == .3
+    assert trainer.skill == 0.3
     assert len(storage.load_buffer().sft_pool) == 2
     assert not list(storage.adapters_dir.iterdir())
     assert storage.load_generations()[0].gate_reason.startswith("insufficient_gain")
@@ -180,7 +198,7 @@ def test_failed_training_leaves_batch_and_resumes_without_exploring_again(tmp_pa
     failed = ToyTrainer(config, fail_training=True)
     with pytest.raises(RuntimeError, match="training interrupted"):
         ContinuousFTLoop(config, task, failed, storage, advisor).run()
-    assert failed.skill == .3
+    assert failed.skill == 0.3
     assert storage.load_state()["current_generation"] == 0
     assert not storage.load_generations()
     assert storage.load_buffer().should_trigger_ft(2, 1)
@@ -199,13 +217,17 @@ def test_grpo_pool_contains_only_mixed_local_groups(tmp_path: Path) -> None:
             return super().generate_batch(batch_messages, max_new_tokens, temperature)
 
     config = RunConfig(
-        trainer="mock", generations=1, problems_per_gen=2, num_generations=2,
-        min_grpo_problems=2, enable_sft_bridge=False,
+        trainer="mock",
+        generations=1,
+        problems_per_gen=2,
+        num_generations=2,
+        min_grpo_problems=2,
+        enable_sft_bridge=False,
     )
     trainer = MixedTrainer(config)
     storage = RunStorage(tmp_path)
     ContinuousFTLoop(config, ToyTask(), trainer, storage, ToyAdvisor()).run()
-    batch, = trainer.trained
+    (batch,) = trainer.trained
     assert len(batch["precollected_rollouts"]) == 4
     assert sum(r.passed for r in batch["precollected_rollouts"]) == 2
     assert batch["sft_examples"] == []
@@ -223,18 +245,34 @@ def test_builtin_mock_run_preserves_holdout_anchors(tmp_path: Path) -> None:
 
 
 def test_cli_parses_frontier_and_buffer_settings() -> None:
-    args = build_parser().parse_args([
-        "run", "--frontier-base-url", "https://example.test/v1", "--frontier-model", "f",
-        "--frontier-retries", "1", "--enable-frontier-judge", "--sft-score-margin", ".2",
-        "--min-grpo-problems", "3", "--min-sft-examples", "4",
-        "--max-explore-rounds-per-cycle", "5", "--interpolation-alphas", "1,.3",
-    ])
+    args = build_parser().parse_args(
+        [
+            "run",
+            "--frontier-base-url",
+            "https://example.test/v1",
+            "--frontier-model",
+            "f",
+            "--frontier-retries",
+            "1",
+            "--enable-frontier-judge",
+            "--sft-score-margin",
+            ".2",
+            "--min-grpo-problems",
+            "3",
+            "--min-sft-examples",
+            "4",
+            "--max-explore-rounds-per-cycle",
+            "5",
+            "--interpolation-alphas",
+            "1,.3",
+        ]
+    )
     config = _config_from_args(args)
     assert config.frontier_base_url == "https://example.test/v1"
     assert config.frontier_model == "f"
     assert config.frontier_retries == 1 and config.enable_frontier_judge
     assert (config.min_grpo_problems, config.min_sft_examples) == (3, 4)
     assert config.max_explore_rounds_per_cycle == 5
-    assert config.sft_score_margin == .2
-    assert config.interpolation_alphas == [1, .3]
+    assert config.sft_score_margin == 0.2
+    assert config.interpolation_alphas == [1, 0.3]
     assert (config.max_seq_length, config.max_completion_length) == (2048, 1024)

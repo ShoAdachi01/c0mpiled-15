@@ -159,7 +159,7 @@ def render_comparison_svg(
         parts.append(f'<rect x="{lx:.1f}" y="36" width="12" height="4" rx="2" fill="{s.color}"/>')
         parts.append(
             f'<text x="{lx + 16:.1f}" y="41" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="10.5">'
-            f'{escape(s.name)}</text>'
+            f"{escape(s.name)}</text>"
         )
         lx += max(135.0, len(s.name) * 7.2 + 28.0)
 
@@ -197,8 +197,9 @@ def write_comparison_report(
     """Write self-contained HTML + JSON comparison report with both curves & PCB before/after."""
     out_dir.mkdir(parents=True, exist_ok=True)
     chart1 = render_comparison_svg(
-        "1. Holdout Policy Comparison" if policy_comparison else
-        "1. Same-Budget Comparison (Frontier vs Fixed Search vs Continual FT Swarm)",
+        "1. Holdout Policy Comparison"
+        if policy_comparison
+        else "1. Same-Budget Comparison (Frontier vs Fixed Search vs Continual FT Swarm)",
         "Policy" if policy_comparison else "Cumulative Verifier Evaluations / Generation",
         "Holdout Mean Score",
         budget_series,
