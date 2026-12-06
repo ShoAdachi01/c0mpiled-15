@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
 import json
 import math
 import re
+from dataclasses import asdict, dataclass
 from typing import Any, Literal
 
 TopologyType = Literal["sync_buck", "interleaved_2phase_buck", "two_stage_buck"]

@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from contextlib import contextmanager
-from functools import wraps
 import json
 import os
-from pathlib import Path
 import time
+from contextlib import contextmanager
+from functools import wraps
+from pathlib import Path
 
 
 def write_json(path: Path, data: dict) -> None:

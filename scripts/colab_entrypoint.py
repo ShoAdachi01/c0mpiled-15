@@ -5,9 +5,9 @@ from __future__ import annotations
 import importlib
 import json
 import os
-from pathlib import Path
 import shutil
 import sys
+from pathlib import Path
 
 _src_candidates = ["/content/evolft/src"]
 if "__file__" in globals():
@@ -17,8 +17,8 @@ for _candidate in _src_candidates:
         sys.path.insert(0, _candidate)
 importlib.invalidate_caches()
 
-from evolft.cli import execute_run
-from evolft.types import RunConfig
+from evolft.cli import execute_run  # noqa: E402 - needs sys.path set above
+from evolft.types import RunConfig  # noqa: E402
 
 
 def main() -> None:

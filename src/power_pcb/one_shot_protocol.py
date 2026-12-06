@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
-from hashlib import sha256
 import json
 import os
+import subprocess
+from collections.abc import Callable, Iterable
+from hashlib import sha256
 from pathlib import Path
 from random import Random
 from secrets import randbits
-import subprocess
 
 from power_pcb.benchmarks import SYSTEM_PROMPT, format_spec_prompt, get_audit_specs, get_holdout_specs, get_seed_specs
 from power_pcb.geometry import EDGE_MARGIN_MM

@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from dataclasses import asdict
-from io import BytesIO
 import json
-from pathlib import Path
 import random
 import subprocess
+from dataclasses import asdict
+from io import BytesIO
+from pathlib import Path
 
 import pytest
 

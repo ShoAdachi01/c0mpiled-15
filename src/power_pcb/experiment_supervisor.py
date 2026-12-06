@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from decimal import Decimal
 import json
 import os
-from pathlib import Path
 import signal
 import subprocess
 import sys
 import time
+from collections.abc import Callable
+from decimal import Decimal
+from pathlib import Path
 
 from power_pcb.experiment_trace import write_json
 

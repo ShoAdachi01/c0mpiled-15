@@ -10,8 +10,8 @@ from power_pcb.benchmarks import resolve_spec
 from power_pcb.experiment_trace import write_json
 from power_pcb.geometry import DRC_SEVERITY_FIELDS
 from power_pcb.renderer import export_kicad_pcb, render_pcb_svg
-from power_pcb.scoring import evaluate_design
 from power_pcb.schema import PowerSpec, board_dimension_feedback, load_design_object
+from power_pcb.scoring import evaluate_design
 
 
 def measure_answer(

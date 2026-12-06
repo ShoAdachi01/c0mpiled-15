@@ -3,16 +3,16 @@
 from __future__ import annotations
 
 import argparse
+import json
+import math
+import sys
+import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import replace
 from hashlib import sha256
-import json
-import math
 from pathlib import Path
 from random import Random
 from secrets import randbits
-import sys
-import time
 
 from evolft.types import Problem
 from power_pcb.benchmarks import format_spec_prompt, get_audit_specs, get_holdout_specs, get_seed_specs
@@ -156,7 +156,7 @@ def _search(spec: PowerSpec, proposals: list[dict], seed: int, attempts: int, se
     queue = [({**base, **proposal}, "DeepSeek") for proposal in proposals] + [(base, "engineering_seed")]
     best: tuple[float, PcbDesign, EvaluationOutput, str] | None = None
     tried = drc_pass = spice_converged = 0
-    for trial in range(1, attempts + 1):
+    for _trial in range(1, attempts + 1):
         if time.monotonic() - started >= seconds:
             break
         tried += 1

@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
-from collections.abc import Callable
 import gc
 import inspect
 import json
 import math
 import time
+from abc import ABC, abstractmethod
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -727,8 +727,8 @@ class UnslothGRPOTrainer(BaseTrainer):
                 return [], summary
             effective_max_steps = int(self.config.max_steps_per_gen)
 
-        from datasets import Dataset  # type: ignore
         import torch
+        from datasets import Dataset  # type: ignore
         from trl import GRPOConfig, GRPOTrainer  # type: ignore
 
         self._set_training_mode()
@@ -1059,8 +1059,8 @@ class UnslothDPOTrainer(UnslothGRPOTrainer):
             )
             return tracker.records, summary
 
-        from datasets import Dataset  # type: ignore
         import torch
+        from datasets import Dataset  # type: ignore
         from trl import DPOConfig, DPOTrainer  # type: ignore
 
         self._set_training_mode()

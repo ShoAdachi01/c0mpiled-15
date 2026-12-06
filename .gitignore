@@ -15,3 +15,5 @@ build/
 !.env.example
 
 node_modules/
+
+*.tsbuildinfo

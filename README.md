@@ -2,7 +2,7 @@
 
 **Continuous Post-Training Software Factory for Data-Center Power PCB Optimization**
 
-![evolft × PowerPCB 3D Demo](image.png)
+![evolft × PowerPCB 3D Demo](docs/demo.png)
 
 ---
 
@@ -47,7 +47,7 @@
 ### Interactive 3D PCB Evolution & Architecture UI
 ```bash
 # Terminal 1 — FastAPI Backend (:8000)
-uv run uvicorn backend.pcb_server:app --host 127.0.0.1 --port 8000
+uv run --extra demo uvicorn backend.pcb_server:app --host 127.0.0.1 --port 8000
 
 # Terminal 2 — React + Three.js Frontend (:5173)
 cd frontend && npm install && npm run dev -- --port 5173
@@ -95,7 +95,7 @@ through the launch environment. Keep credential files outside the checkout.
 
    ```bash
    uv run --frozen python scripts/run_power_pcb_one_shot.py --root "$run_dir" --check
-   uv run --frozen --with modal==1.7.0 python scripts/run_power_pcb_one_shot.py --root "$run_dir"
+   uv run --frozen --extra modal python scripts/run_power_pcb_one_shot.py --root "$run_dir"
    ```
 
    The coordinator builds compact-layout training examples and runs the

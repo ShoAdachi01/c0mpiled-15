@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import json
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from html import escape
-import json
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
-from power_pcb.benchmarks import format_spec_prompt, get_audit_specs, get_holdout_specs
+from power_pcb.benchmarks import format_spec_prompt
 from power_pcb.renderer import export_kicad_pcb, render_pcb_svg
 from power_pcb.schema import PowerSpec
 from power_pcb.scoring import EvaluationOutput, evaluate_design
