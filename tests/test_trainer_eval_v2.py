@@ -8,9 +8,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from toy_tasks import ArithmeticTask
 
 from evolft.evaluator import EvalGate
-from evolft.tasks.json_extract import JsonExtractTask
 from evolft.trainer import (
     BaseTrainer,
     MockTrainer,
@@ -368,7 +368,7 @@ def test_mode_collapse_short_output_rejected() -> None:
 
 
 def test_split_dev_and_audit_and_batched_evaluate() -> None:
-    task = JsonExtractTask()
+    task = ArithmeticTask()
     gate = EvalGate()
 
     dev_full, audit_full = gate.split_dev_and_audit(task, holdout_limit=None)
@@ -407,7 +407,7 @@ def test_rollback_adaptive_schedule_sft_bridge_and_mock_trainer(tmp_path: Path) 
     assert lr5 == pytest.approx(1e-5 * (0.65**3))
     assert kl5 == pytest.approx(0.04 * (1.4**3))
 
-    task = JsonExtractTask()
+    task = ArithmeticTask()
     seeds = task.get_seeds()[:2]
     golden_items: list[Any] = [
         {
@@ -524,7 +524,7 @@ def test_unsloth_sft_skips_oversized_json_and_trains_full_completion(
     trainer.model.parameters = lambda: [param]
     monkeypatch.setattr(trainer, "_set_training_mode", lambda: None)
 
-    task = JsonExtractTask()
+    task = ArithmeticTask()
     oversized = {"prompt": prompt, "completion": needs_eos_room}
     assert trainer.train_sft_bridge(task, [oversized], max_steps=1) == 0
     assert trainer.last_sft_examples == 0
@@ -569,7 +569,7 @@ def test_unsloth_grpo_skips_rl_when_all_rollouts_zero_variance(
     ]
 
     returned, summary = grpo_trainer.train_generation(
-        JsonExtractTask(),
+        ArithmeticTask(),
         probs,
         generation=1,
         output_adapter_dir=tmp_path / "grpo_skip",

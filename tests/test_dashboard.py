@@ -2,10 +2,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from toy_tasks import ArithmeticTask
+
 from evolft.dashboard import load_dashboard_payload, render_dashboard_html
 from evolft.engine import ContinuousFTLoop
 from evolft.storage import RunStorage
-from evolft.tasks.json_extract import JsonExtractTask
 from evolft.trainer import MockTrainer
 from evolft.types import RunConfig
 
@@ -13,7 +14,7 @@ from evolft.types import RunConfig
 def test_dashboard_renders_champion_buffer_cycle_and_verification_failures(tmp_path: Path) -> None:
     config = RunConfig(trainer="mock", generations=2, frontier_api_key="test-secret")
     storage = RunStorage(tmp_path)
-    ContinuousFTLoop(config, JsonExtractTask(), MockTrainer(config), storage).run()
+    ContinuousFTLoop(config, ArithmeticTask(), MockTrainer(config), storage).run()
 
     static = storage.dashboard_path.read_text()
     assert "<svg" in static

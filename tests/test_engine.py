@@ -4,12 +4,12 @@ from pathlib import Path
 from threading import Event
 
 import pytest
+from toy_tasks import ArithmeticTask
 
 from evolft.advisor import MockAdvisor
 from evolft.cli import _config_from_args, build_parser
 from evolft.engine import ContinuousFTLoop
 from evolft.storage import RunStorage
-from evolft.tasks.json_extract import JsonExtractTask
 from evolft.trainer import MockTrainer
 from evolft.types import Problem, RunConfig, VerifyResult
 
@@ -215,7 +215,7 @@ def test_grpo_pool_contains_only_mixed_local_groups(tmp_path: Path) -> None:
 def test_builtin_mock_run_preserves_holdout_anchors(tmp_path: Path) -> None:
     config = RunConfig(trainer="mock", generations=2)
     storage = RunStorage(tmp_path)
-    state = ContinuousFTLoop(config, JsonExtractTask(), MockTrainer(config), storage).run()
+    state = ContinuousFTLoop(config, ArithmeticTask(), MockTrainer(config), storage).run()
     assert state["champion_score"] >= state["baseline_score"]
     assert len(storage.load_generations()) == 2
     assert state["ft_cycles"] >= 1

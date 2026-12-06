@@ -168,7 +168,7 @@ class GenerationRecord:
 class RunConfig:
     """Exploration, training, and promotion settings for one champion."""
 
-    task: str = "json_extract"
+    task: str = "power_pcb"
     model_name: str = "unsloth/Qwen2.5-14B-Instruct-bnb-4bit"
     trainer: Literal["grpo", "dpo", "mock"] = "grpo"
     generations: int = 3
@@ -257,3 +257,6 @@ class TaskSpec(Protocol):
     ) -> VerifyResult:
         """Score a candidate completion in [0.0, 1.0] and determine pass/fail."""
         ...
+
+    # Optional: `mock_completion(prompt, metadata, correct) -> str | None` lets MockTrainer
+    # produce a right or wrong answer for CPU dry runs and tests.

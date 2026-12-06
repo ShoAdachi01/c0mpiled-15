@@ -8,15 +8,15 @@ from io import BytesIO
 from pathlib import Path
 
 import pytest
+from toy_tasks import ArithmeticTask
 
 from evolft.advisor import CodexAgentAdvisor, OpenAICompatAdvisor, build_advisor
-from evolft.tasks.json_extract import JsonExtractTask
 from evolft.types import RunConfig, VerifyResult
 
 
 @pytest.mark.parametrize("repair_passes", [True, False])
 def test_codex_exec_reads_output_and_retries_with_verifier_feedback(monkeypatch, repair_passes):
-    task = JsonExtractTask()
+    task = ArithmeticTask()
     problem = task.get_seeds()[0]
     failure = VerifyResult(False, 0.4, "checksum mismatch", {"expected": ["値", 7]})
     repair = VerifyResult(repair_passes, 0.8, "second result")
@@ -55,7 +55,7 @@ def test_codex_exec_failure_raises(monkeypatch):
         return subprocess.CompletedProcess(command, 2, stdout="", stderr="invalid model")
 
     monkeypatch.setattr("evolft.advisor.subprocess.run", run)
-    task = JsonExtractTask()
+    task = ArithmeticTask()
     with pytest.raises(RuntimeError, match="codex exec exited with code 2: invalid model"):
         CodexAgentAdvisor().solve(task, task.get_seeds()[0], lambda _: pytest.fail("unexpected verification"))
 
@@ -80,7 +80,7 @@ def test_build_advisor_routes_codex(url, effort):
 
 
 def test_codex_proposes_and_judges(monkeypatch):
-    task = JsonExtractTask()
+    task = ArithmeticTask()
     seed = task.get_seeds()[0]
     prompt = seed.prompt + "\nDouble-check the result."
     verification = VerifyResult(True, 1.0, "ok")
@@ -105,7 +105,7 @@ def test_codex_proposes_and_judges(monkeypatch):
 
 
 def test_openai_responses_chains_repairs_and_extracts_text(monkeypatch):
-    task = JsonExtractTask()
+    task = ArithmeticTask()
     problem = task.get_seeds()[0]
     failure_one = VerifyResult(False, 0.4, "checksum mismatch", {"expected": [7, 2]})
     failure_two = VerifyResult(False, 0.7, "rounding mismatch", {"delta": -1})

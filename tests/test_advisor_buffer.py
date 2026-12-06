@@ -7,10 +7,10 @@ from io import BytesIO
 from urllib.error import HTTPError, URLError
 
 import pytest
+from toy_tasks import ArithmeticTask
 
 from evolft.advisor import OpenAICompatAdvisor, build_advisor
 from evolft.buffer import TrainingBuffer
-from evolft.tasks.json_extract import JsonExtractTask
 from evolft.types import Problem, RolloutRecord, RunConfig, VerifyResult
 from power_pcb.benchmarks import resolve_spec
 from power_pcb.task import PowerPcbTask
@@ -31,7 +31,7 @@ def test_frontier_http_and_raw_verifier_feedback(monkeypatch) -> None:
 
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
     monkeypatch.setattr("evolft.advisor.urlopen", open_request)
-    task = JsonExtractTask()
+    task = ArithmeticTask()
     problem = task.get_seeds()[0]
     first = VerifyResult(False, 0.4, "checksum mismatch", {"required": [7, 2]})
     second = VerifyResult(False, 0.8, "rounding mismatch", {"delta": -1})
@@ -69,7 +69,7 @@ def test_frontier_request_errors_raise(monkeypatch, status, reason, match) -> No
 
     monkeypatch.setattr("evolft.advisor.urlopen", unavailable)
     advisor = OpenAICompatAdvisor("https://example.test/v1", "frontier")
-    task = JsonExtractTask()
+    task = ArithmeticTask()
     seeds = task.get_seeds()
 
     def verify(_):
@@ -106,7 +106,7 @@ def test_openrouter_distillation_routing_survives_config_round_trip(monkeypatch)
 
 
 def test_retry_cap_and_proposal_fallback(monkeypatch) -> None:
-    task = JsonExtractTask()
+    task = ArithmeticTask()
     seeds = task.get_seeds()
     advisor = OpenAICompatAdvisor("https://example.test/v1", "frontier")
     attempts = []
@@ -131,7 +131,7 @@ def test_malformed_frontier_response_falls_back(monkeypatch) -> None:
         return BytesIO(b"{}")
 
     monkeypatch.setattr("evolft.advisor.urlopen", malformed_envelope)
-    task = JsonExtractTask()
+    task = ArithmeticTask()
     seeds = task.get_seeds()
     advisor = OpenAICompatAdvisor("https://example.test/v1", "frontier")
     failure = VerifyResult(False, 0.1, "wrong")

@@ -42,7 +42,7 @@ def execute_run(config: RunConfig) -> dict:
 
 
 def _add_run_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--task", default="json_extract", help="Built-in task or module/file:attr")
+    parser.add_argument("--task", default="power_pcb", help="Built-in task or module/file:attr")
     parser.add_argument(
         "--model",
         default="unsloth/Qwen2.5-14B-Instruct-bnb-4bit",
