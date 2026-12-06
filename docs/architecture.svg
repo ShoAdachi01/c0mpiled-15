@@ -65,7 +65,7 @@
 
   <rect x="272" y="282" width="96" height="58" rx="5" fill="#fee2e2" stroke="#f87171" />
   <text x="320" y="307" text-anchor="middle" font-size="11" font-weight="700" fill="#111827">Gen 0 · Naive</text>
-  <text x="320" y="324" text-anchor="middle" font-size="9.5" fill="#374151">91.0% eff · FAIL</text>
+  <text x="320" y="324" text-anchor="middle" font-size="9.5" fill="#374151">baseline layout</text>
   <line x1="368" y1="311" x2="378" y2="311" stroke="#1f2937" stroke-width="1.2" marker-end="url(#arrow)" />
 
   <rect x="382" y="282" width="96" height="58" rx="5" fill="#fef3c7" stroke="#fbbf24" />
@@ -85,7 +85,7 @@
 
   <rect x="712" y="282" width="96" height="58" rx="5" fill="#dcfce7" stroke="#4ade80" />
   <text x="760" y="307" text-anchor="middle" font-size="11" font-weight="700" fill="#111827">Gen 4 · Win</text>
-  <text x="760" y="324" text-anchor="middle" font-size="9.5" fill="#374151">96.1% eff · PASS</text>
+  <text x="760" y="324" text-anchor="middle" font-size="9.5" fill="#374151">goal: all specs pass</text>
 
   <rect x="272" y="370" width="250" height="62" rx="6" fill="#ede9fe" stroke="#a78bfa" />
   <text x="397" y="395" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">LoRA Soup Interpolation</text>
@@ -128,8 +128,8 @@
   <line x1="983" y1="374" x2="983" y2="384" stroke="#1f2937" stroke-width="1.2" marker-end="url(#arrow)" />
 
   <rect x="884" y="386" width="198" height="52" rx="6" fill="#ffedd5" stroke="#fb923c" />
-  <text x="983" y="408" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">3D PCB + Cost Output</text>
-  <text x="983" y="424" text-anchor="middle" font-size="10" fill="#374151">GLB · SVG · .kicad_pcb · $/yr</text>
+  <text x="983" y="408" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">PCB Layout Output</text>
+  <text x="983" y="424" text-anchor="middle" font-size="10" fill="#374151">SVG · .kicad_pcb</text>
 
   <path d="M 808 311 L 848 311 L 848 68 L 880 68" fill="none" stroke="#1f2937" stroke-width="1.2" marker-end="url(#arrow)" />
 
@@ -146,12 +146,12 @@
   <text x="345" y="560" text-anchor="middle" font-size="10" fill="#374151">verify() feedback retries</text>
 
   <rect x="462" y="512" width="194" height="70" rx="6" fill="#dcfce7" stroke="#4ade80" />
-  <text x="559" y="542" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Electricity Optimizer</text>
-  <text x="559" y="560" text-anchor="middle" font-size="10" fill="#374151">loss (W) -&gt; kWh &amp; $/yr</text>
+  <text x="559" y="542" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Loss Breakdown</text>
+  <text x="559" y="560" text-anchor="middle" font-size="10" fill="#374151">per-component loss (W)</text>
 
   <rect x="676" y="512" width="194" height="70" rx="6" fill="#fef3c7" stroke="#f59e0b" />
   <text x="773" y="542" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Artifact Studio</text>
-  <text x="773" y="560" text-anchor="middle" font-size="10" fill="#374151">3D PCB · SVG · KiCad</text>
+  <text x="773" y="560" text-anchor="middle" font-size="10" fill="#374151">SVG · KiCad</text>
 
   <rect x="890" y="512" width="194" height="70" rx="6" fill="#dbeafe" stroke="#60a5fa" />
   <text x="987" y="542" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Colab / Modal GPU</text>

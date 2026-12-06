@@ -1,8 +1,8 @@
 # evolft
 
-**Continuous Post-Training Software Factory for Data-Center Power PCB Optimization**
+**Continuous fine-tuning for data-center power PCB design**
 
-![evolft × PowerPCB 3D Demo](docs/demo.png)
+![evolft × PowerPCB demo](docs/demo.png)
 
 ---
 
@@ -19,38 +19,27 @@
 
 ---
 
-## 3. Impact, Market & TAM
-- **Global Data-Center Electricity Problem (IEA):** Global data centers consumed **~415 TWh in 2024** and **~485 TWh in 2025** (+17% YoY), projected to reach **~945–1,000 TWh by 2030** due to AI workloads. At `$0.10–$0.15/kWh`, that is **$48.5B–$72.7B/yr** in global data-center electricity spend today.
-- **What Just 1% Optimization Saves:** Improving power-delivery efficiency by **just 1%** globally saves **~4.85 TWh/yr** (**$485M–$727M/yr** in direct electricity, excluding cooling), growing to **~9.45 TWh/yr ($945M–$1.4B/yr)** by 2030.
-- **Hardware TAM (2026):**
-  - **Data-Center Power Infrastructure:** **$25.8B – $38.8B/yr** (Grand View Research / MarketsandMarkets)
-  - **Global DC–DC Converter Market:** **$14.1B – $15.45B/yr** (IMARC / Precedence Research)
-- **Our Revenue Opportunity:** Capturing just **1%–10% of the value created by a 1% efficiency gain** (`$485M/yr` in savings) represents a **$4.85M – $48.5M ARR** wedge—or **$5M–$20M ARR** from just 20 hyperscale/ODM customers at `$250k–$1M/yr` enterprise licensing.
-- **Verified Benchmark Result:** On our `12V → 5V @ 3A` (`15 W`) buck benchmark (`seed_l1_12v_5v_3a`), 240 iterations lift efficiency from **`90.99%` (`1.48 W` loss, `FAIL`)** to **`96.11%` (`0.60 W` loss, `PASS`)**—cutting wasted heat by **59%** and saving **`~76,212 kWh/yr` (`$11,432/yr`)** per 10,000 units at `$0.15/kWh`.
-- **Real Hardware Artifacts:** Renders live 3D KiCad `.glb` assemblies (`t123yh/atx48`, 115 parts, up to 516 traces & 184 vias) and Texas Instruments `PMP23340` (1.1kW 48V-to-12V GaN) 2D Gerber layouts.
-
----
-
-## 4. Architecture
+## 3. Architecture
 
 ![evolft × PowerPCB Architecture](docs/architecture.svg)
 
 1. **(a) Spec & Seed Intake (`src/power_pcb/benchmarks.py`):** Supplies `PowerSpec` targets and non-regression holdout anchors.
 2. **(b) Exploration & Buffer (`src/evolft/engine.py`, `advisor.py`, `buffer.py`):** Frontier retries with `verify()` feedback while Local Champion samples rollouts into GRPO + SFT pools.
 3. **(c) Fine-Tuning & LoRA Soup (`src/evolft/trainer/`, `evaluator.py`):** Runs SFT bridge + GRPO/DPO and tests LoRA blends (`1.0, 0.5, 0.25`) against the Tier 1 Holdout Gate.
-4. **(d) Verification Cascade (`src/power_pcb/`):** Executes DRC + SPICE/ODE simulation and exports `.kicad_pcb`, `.svg`, and `.glb` artifacts.
+4. **(d) Verification Cascade (`src/power_pcb/`):** Executes DRC + SPICE/ODE simulation and exports `.kicad_pcb` and `.svg` artifacts.
 5. **(e) Sealed One-Shot Evaluation (`src/power_pcb/one_shot/`):** Seals held-back specs, searches designs, scores model answers, and renders the report. `scripts/` holds thin CLI and Modal entry points.
 
 ---
 
-## 5. Quickstart
+## 4. Quickstart
 
-### Interactive 3D PCB Evolution & Architecture UI
+### PCB Demo & Architecture UI
+The demo shows five hand-made example designs scored by the simulator. It does not show training results.
 ```bash
 # Terminal 1 — FastAPI Backend (:8000)
 uv run --extra demo uvicorn backend.pcb_server:app --host 127.0.0.1 --port 8000
 
-# Terminal 2 — React + Three.js Frontend (:5173)
+# Terminal 2 — React Frontend (:5173)
 cd frontend && npm install && npm run dev -- --port 5173
 ```
 Open **`http://127.0.0.1:5173/`**.
@@ -66,7 +55,13 @@ uv run --extra gpu evolft run \
 uv run pytest
 ```
 
-## 6. Modal experiments
+### Code style
+```bash
+uv run ruff check . && uv run ruff format .   # Python
+cd frontend && npm run format && npm run lint  # TypeScript (Prettier + tsc)
+```
+
+## 5. Modal experiments
 
 ### Run a sealed PowerPCB comparison
 
